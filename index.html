@@ -217,6 +217,51 @@ tfoot td:first-child{font-family:var(--body);font-weight:800;text-transform:uppe
 #quickAddConfirm{background:var(--gold);color:#17201A;box-shadow:2px 2px 0 var(--shadow);}
 .qa-cancel{background:none !important;border:2px solid var(--line) !important;color:var(--muted);}
 .qa-cancel:hover{border-color:var(--muted) !important;color:var(--ink);}
+.quick-add-popover input.qa-note{font-family:var(--body);font-size:13px;}
+.qa-already{font-size:12px;color:var(--muted);background:var(--surface-2);border:1.5px dashed var(--line);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:3px;max-height:130px;overflow-y:auto;}
+.qa-already .t{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
+.qa-already div.e{display:flex;justify-content:space-between;gap:8px;}
+.qa-already b{font-family:var(--mono);font-weight:500;color:var(--ink);white-space:nowrap;}
+.qa-entry span.n{font-family:var(--body);font-size:12px;color:var(--muted);flex:1;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ---------- savings runway log ---------- */
+.sl-toggle{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-family:var(--body);font-size:11.5px;font-weight:700;color:var(--muted);background:none;border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap;}
+.sl-toggle:hover,.sl-toggle.open{color:var(--ink);border-color:var(--vault);}
+tr.sl-row td{padding-top:0;}
+tr.sl-row:hover{background:none;}
+.sl-box{background:var(--surface-2);border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:0 0 6px;font-size:13px;}
+.sl-title{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.sl-list{display:flex;flex-direction:column;}
+.sl-e{display:grid;grid-template-columns:70px 44px 1fr auto 22px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line-soft);}
+.sl-e .d{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.sl-e .k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;}
+.sl-e .k.in{color:var(--vault);} .sl-e .k.out{color:var(--red);}
+.sl-e .n{color:var(--ink);overflow-wrap:anywhere;}
+.sl-e .n.none{color:var(--muted);font-style:italic;}
+.sl-e .a{font-family:var(--mono);font-weight:600;white-space:nowrap;text-align:right;}
+.sl-e .a.in{color:var(--vault);} .sl-e .a.out{color:var(--red);}
+.sl-e button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0;}
+.sl-e button:hover{color:var(--red);}
+.sl-e.loose .n{color:var(--muted);}
+.sl-empty{color:var(--muted);padding:4px 0 6px;}
+.sl-sum{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:7px;font-size:12px;color:var(--muted);}
+.sl-sum b{font-family:var(--mono);font-weight:600;color:var(--ink);}
+.sl-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center;}
+#savBody .sl-add select,#savBody .sl-add input{text-align:left;font-size:13px;padding:6px 8px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);}
+#savBody .sl-add input[type=number]{width:100px;font-family:var(--mono);}
+#savBody .sl-add input[type=date]{width:140px;font-family:var(--mono);}
+#savBody .sl-add input.sl-note{flex:1;min-width:140px;}
+#savBody .sl-add select:focus,#savBody .sl-add input:focus{outline:none;border-color:var(--gold);}
+.sl-add button{font-family:var(--display);font-weight:800;font-size:13px;padding:6px 14px;border-radius:10px;cursor:pointer;border:2px solid #000;background:var(--vault);color:#0B140E;box-shadow:2px 2px 0 var(--shadow);}
+@media (max-width:640px){
+  tr.sl-row{background:none !important;border:none !important;padding:0 !important;margin-top:-6px;}
+  tr.sl-row td{display:block;text-align:left;padding:0;border-bottom:none;}
+  .sl-e{grid-template-columns:58px 1fr auto 22px;}
+  .sl-e .k{display:none;}
+  #savBody .sl-add input[type=number],#savBody .sl-add select{flex:1 1 40%;width:auto;min-width:0;}
+  #savBody .sl-add input[type=date],#savBody .sl-add input.sl-note{flex:1 1 100%;width:auto;}
+  .sl-add button{flex-basis:100%;}
+}
 
 /* ---------- paycheck balance ---------- */
 .balance-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line-soft);}
@@ -970,12 +1015,14 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
 <div class="qa-backdrop" id="qaBackdrop" style="display:none;"></div>
 <div class="quick-add-popover" id="quickAddPopover" style="display:none;">
   <div class="qa-header">adding to <span id="qaFieldLabel"></span></div>
+  <div class="qa-already" id="qaAlready" style="display:none;"></div>
   <div class="qa-list" id="qaList"></div>
   <div class="qa-total">total<span id="qaTotal">0.00</span></div>
   <div class="qa-input-row">
     <input type="number" id="quickAddInput" step="0.01" placeholder="amount">
     <button id="quickAddEnter" type="button" title="add to list">+</button>
   </div>
+  <input type="text" id="quickAddNote" class="qa-note" placeholder="what for? (optional)" style="display:none;">
   <div class="qa-actions">
     <button id="quickAddConfirm" type="button">Add all</button>
     <button id="quickAddCancel" type="button" class="qa-cancel">Cancel</button>
@@ -1707,13 +1754,32 @@ let quickAddContext = null;
 
 function openQuickAdd(btn, row, field, opts){
   opts = opts || {};
-  quickAddContext = {row, field, entries: [], onApply: opts.onApply || null};
-  document.getElementById('qaFieldLabel').textContent = opts.label || (field === 'income' ? 'In' : 'Out');
+  // savings: a Savings Runway month (no onApply). Its entries go into the month's log, with an optional note.
+  const savings = !opts.onApply && (field === 'income' || field === 'out');
+  quickAddContext = {row, field, entries: [], onApply: opts.onApply || null, savings};
+  document.getElementById('qaFieldLabel').textContent = opts.label || (savings ? `${field === 'income' ? 'In' : 'Out'} · ${row.month || 'this month'}` : (field === 'income' ? 'In' : 'Out'));
   document.getElementById('qaBackdrop').style.display = 'block';
   const pop = document.getElementById('quickAddPopover');
   pop.style.display = 'flex';
   const input = document.getElementById('quickAddInput');
   input.value = '';
+  const note = document.getElementById('quickAddNote');
+  note.value = '';
+  note.style.display = savings ? '' : 'none';
+  // show what's already in this month, so nothing gets entered twice
+  const already = document.getElementById('qaAlready');
+  if(savings){
+    const ents = savLog(row).filter(e=>e.f === field);
+    const loose = savLoose(row, field);
+    let h = `<div class="t">Already in ${field === 'income' ? 'In' : 'Out'} this month: ${money(row[field] || 0)}</div>`;
+    h += ents.slice().sort(savLogSort).map(e=>`<div class="e"><span>${slDate(e.day)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</span><b>${money(e.amt)}</b></div>`).join('');
+    if(Math.abs(loose) >= 0.005) h += `<div class="e"><span><i>typed in, not itemized</i></span><b>${money(loose)}</b></div>`;
+    if(!ents.length && Math.abs(loose) < 0.005) h += `<div class="e"><span>nothing yet this month</span></div>`;
+    already.innerHTML = h;
+    already.style.display = '';
+  } else {
+    already.style.display = 'none';
+  }
   renderQaList();
   setTimeout(()=> input.focus(), 0);
 }
@@ -1729,9 +1795,9 @@ function renderQaList(){
   const totalEl = document.getElementById('qaTotal');
   if(!quickAddContext){ list.innerHTML = ''; totalEl.textContent = '0.00'; return; }
   list.innerHTML = quickAddContext.entries.map((v,i)=>
-    `<div class="qa-entry"><span>${v.toFixed(2)}</span><button type="button" data-idx="${i}">×</button></div>`
+    `<div class="qa-entry"><span>${v.amt.toFixed(2)}</span>${v.note ? `<span class="n">${escapeHtml(v.note)}</span>` : ''}<button type="button" data-idx="${i}">×</button></div>`
   ).join('');
-  const total = quickAddContext.entries.reduce((s,v)=>s+v, 0);
+  const total = quickAddContext.entries.reduce((s,v)=>s+v.amt, 0);
   totalEl.textContent = total.toFixed(2);
   list.querySelectorAll('button[data-idx]').forEach(b=>{
     b.addEventListener('click', (e)=>{
@@ -1746,9 +1812,11 @@ function addPendingInputToEntries(){
   if(!quickAddContext) return;
   const input = document.getElementById('quickAddInput');
   const v = parseFloat(input.value);
+  const noteEl = document.getElementById('quickAddNote');
   if(!isNaN(v) && v !== 0){
-    quickAddContext.entries.push(v);
+    quickAddContext.entries.push({amt: v, note: quickAddContext.savings ? noteEl.value.trim() : ''});
     input.value = '';
+    noteEl.value = '';
   }
   renderQaList();
   input.focus();
@@ -1757,15 +1825,15 @@ function addPendingInputToEntries(){
 function confirmQuickAdd(){
   if(!quickAddContext) return;
   addPendingInputToEntries();
-  const total = quickAddContext.entries.reduce((s,v)=>s+v, 0);
+  const total = quickAddContext.entries.reduce((s,v)=>s+v.amt, 0);
   if(total !== 0 && quickAddContext.onApply){
     quickAddContext.onApply(total);
-  } else if(total !== 0){
+  } else if(quickAddContext.entries.length && quickAddContext.savings){
     const {row, field} = quickAddContext;
-    row[field] = Math.round((row[field] + total) * 100) / 100;
-    const mainInput = document.querySelector(`#savBody tr[data-rowid="${row.id}"] input[data-f="${field}"]`);
-    if(mainInput) mainInput.value = row[field].toFixed(2);
-    updateSavDisplays();
+    pushUndoSnapshot();
+    quickAddContext.entries.forEach(e=> addSavLog(row, field, e.amt, e.note));
+    savLogOpen.delete('x:'+row.id); savLogOpen.add(row.id); saveSavLogOpen();
+    renderSav();
     queueSave();
   }
   closeQuickAdd();
@@ -1774,16 +1842,116 @@ function confirmQuickAdd(){
 document.getElementById('quickAddConfirm').addEventListener('click', confirmQuickAdd);
 document.getElementById('quickAddCancel').addEventListener('click', closeQuickAdd);
 document.getElementById('quickAddEnter').addEventListener('click', addPendingInputToEntries);
-document.getElementById('quickAddInput').addEventListener('keydown', (e)=>{
+['quickAddInput','quickAddNote'].forEach(id=> document.getElementById(id).addEventListener('keydown', (e)=>{
   if(e.key === 'Enter'){ e.preventDefault(); addPendingInputToEntries(); }
   if(e.key === 'Escape'){ closeQuickAdd(); }
-});
+}));
 document.addEventListener('click', (e)=>{
   const pop = document.getElementById('quickAddPopover');
   if(pop.style.display !== 'none' && e.target.isConnected && !pop.contains(e.target) && !e.target.classList.contains('quick-add-btn')){
     closeQuickAdd();
   }
 });
+
+// ---- Savings Runway log: each month row keeps row.log = [{id, f:'income'|'out', amt, note, day:'YYYY-MM-DD', at}] ----
+// In / Out stay the real totals. Anything typed straight into the In / Out boxes (or entered before the log existed)
+// shows as "typed in, not itemized" = the box total minus the logged entries.
+const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const slDate = iso => iso ? new Date(iso+'T00:00:00').toLocaleDateString(undefined, Object.assign({month:'short', day:'numeric'}, iso.slice(0,4) !== String(new Date().getFullYear()) ? {year:'2-digit'} : {})) : '';
+function savLog(row){ return Array.isArray(row.log) ? row.log : []; }
+function savLogSort(a,b){ return (b.day||'').localeCompare(a.day||'') || (b.at||'').localeCompare(a.at||''); }
+function savLoose(row, f){ return round2((row[f]||0) - savLog(row).filter(e=>e.f===f).reduce((s,e)=>s+e.amt,0)); }
+function addSavLog(row, f, amt, note, day){
+  amt = round2(amt);
+  if(!amt) return;
+  if(!Array.isArray(row.log)) row.log = [];
+  row.log.push({id: uid(), f, amt, note: note || '', day: day || localISO(), at: new Date().toISOString()});
+  row[f] = round2((row[f]||0) + amt);
+}
+let savLogOpen = new Set();
+try { savLogOpen = new Set(JSON.parse(localStorage.getItem('ledger-sav-log-open') || '[]')); } catch(e){}
+function saveSavLogOpen(){ try { localStorage.setItem('ledger-sav-log-open', JSON.stringify([...savLogOpen])); } catch(e){} }
+function savLogIsOpen(row, i){
+  // the newest month starts open; others start folded. Toggling is remembered on this device.
+  if(savLogOpen.has(row.id)) return true;
+  if(savLogOpen.has('x:'+row.id)) return false;
+  return i === data.sav.length - 1;
+}
+function savLogToggleLabel(row){
+  const n = savLog(row).length;
+  return `🧾 ${n ? n + (n === 1 ? ' entry' : ' entries') : 'log'}`;
+}
+function savLogListHtml(row){
+  const ents = savLog(row).slice().sort(savLogSort);
+  let h = ents.map(e=>`<div class="sl-e">
+      <span class="d">${slDate(e.day)}</span>
+      <span class="k ${e.f==='income'?'in':'out'}">${e.f==='income'?'In':'Out'}</span>
+      <span class="n ${e.note?'':'none'}">${e.note ? escapeHtml(e.note) : 'no note'}</span>
+      <span class="a ${e.f==='income'?'in':'out'}">${e.f==='income'?'+':'−'}${money(e.amt).replace('-','')}</span>
+      <button type="button" data-del="${e.id}" title="remove this entry (takes it off the total)">×</button>
+    </div>`).join('');
+  ['income','out'].forEach(f=>{
+    const loose = savLoose(row, f);
+    if(Math.abs(loose) >= 0.005) h += `<div class="sl-e loose">
+      <span class="d">—</span>
+      <span class="k ${f==='income'?'in':'out'}">${f==='income'?'In':'Out'}</span>
+      <span class="n">typed in, not itemized</span>
+      <span class="a ${f==='income'?'in':'out'}">${(f==='income') === (loose>0) ? '+' : '−'}${money(Math.abs(loose))}</span>
+      <span></span>
+    </div>`;
+  });
+  if(!h) h = `<div class="sl-empty">Nothing entered for ${escapeHtml(row.month || 'this month')} yet.</div>`;
+  const nIn = savLog(row).filter(e=>e.f==='income').length, nOut = savLog(row).filter(e=>e.f==='out').length;
+  h += `<div class="sl-sum"><span>In so far <b>${money(row.income||0)}</b>${nIn ? ` (${nIn} logged)` : ''}</span><span>Out so far <b>${money(row.out||0)}</b>${nOut ? ` (${nOut} logged)` : ''}</span></div>`;
+  return h;
+}
+function buildSavLogRow(row){
+  const tr = document.createElement('tr');
+  tr.className = 'sl-row';
+  tr.dataset.logfor = row.id;
+  tr.innerHTML = `<td colspan="6" data-label=""><div class="sl-box">
+      <div class="sl-title">${escapeHtml(row.month || 'This month')}: what's been put in and taken out</div>
+      <div class="sl-list"></div>
+      <div class="sl-add">
+        <select class="sl-f"><option value="income">In (saved)</option><option value="out">Out (took out)</option></select>
+        <input type="number" step="0.01" class="sl-amt" placeholder="amount">
+        <input type="date" class="sl-day" value="${localISO()}">
+        <input type="text" class="sl-note" placeholder="what for? (optional)">
+        <button type="button" class="sl-go">Add</button>
+      </div>
+    </div></td>`;
+  const list = tr.querySelector('.sl-list');
+  const fill = ()=>{
+    list.innerHTML = savLogListHtml(row);
+    list.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+      const e = savLog(row).find(x=>x.id === b.dataset.del);
+      if(!e) return;
+      pushUndoSnapshot();
+      row.log = savLog(row).filter(x=>x !== e);
+      row[e.f] = round2((row[e.f]||0) - e.amt);
+      renderSav(); queueSave();
+    }));
+  };
+  fill();
+  tr._fill = fill;
+  const amtEl = tr.querySelector('.sl-amt'), noteEl = tr.querySelector('.sl-note'), dayEl = tr.querySelector('.sl-day'), fEl = tr.querySelector('.sl-f');
+  const add = ()=>{
+    const v = parseFloat(amtEl.value);
+    if(isNaN(v) || v === 0){ amtEl.focus(); return; }
+    pushUndoSnapshot();
+    addSavLog(row, fEl.value, v, noteEl.value.trim(), dayEl.value || localISO());
+    queueSave();
+    const keepF = fEl.value;
+    renderSav();
+    // put the cursor back in this month's amount box for the next one
+    const again = document.querySelector(`#savBody tr[data-logfor="${row.id}"]`);
+    if(again){ again.querySelector('.sl-f').value = keepF; again.querySelector('.sl-amt').focus(); }
+    flashSave(`Logged ${money(Math.abs(v))} ${keepF==='income'?'in':'out'} for ${row.month || 'this month'}`, false, 2500);
+  };
+  tr.querySelector('.sl-go').addEventListener('click', add);
+  [amtEl, noteEl].forEach(el=> el.addEventListener('keydown', ev=>{ if(ev.key === 'Enter'){ ev.preventDefault(); add(); } }));
+  return tr;
+}
 
 function computeSavFinishes(){
   const finishes = [];
@@ -1813,6 +1981,9 @@ function updateSavDisplays(){
       finishEl.classList.toggle('loss', finish < row.start);
       finishEl.classList.toggle('neg', finish<0);
     }
+    // typing straight into In / Out changes the "typed in, not itemized" line
+    const logTr = body.querySelector(`tr[data-logfor="${row.id}"]`);
+    if(logTr && logTr._fill) logTr._fill();
   });
   renderAccounts();
   updateGoalsSummary();
@@ -1830,7 +2001,7 @@ function renderSav(){
       ? `<div class="amt-wrap"><input type="number" step="0.01" value="${row.start.toFixed(2)}" data-f="start"></div>`
       : `<div class="amt-wrap"><span class="derived-val" data-role="start-display" title="carries over from last month's Finish">${row.start.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`;
     tr.innerHTML = `
-      <td><input type="text" value="${escapeHtml(row.month)}" data-f="month"></td>
+      <td><input type="text" value="${escapeHtml(row.month)}" data-f="month"><button type="button" class="sl-toggle ${savLogIsOpen(row,i)?'open':''}" data-role="logtoggle" title="show what's been put in and taken out this month">${savLogToggleLabel(row)}</button></td>
       <td class="num">${startCell}</td>
       <td class="num">
         <div class="amt-wrap">
@@ -1870,9 +2041,18 @@ function renderSav(){
       data.sav = data.sav.filter(r=>r.id!==row.id);
       renderSav(); queueSave();
     });
+    tr.querySelector('[data-role="logtoggle"]').addEventListener('click', ()=>{
+      const open = savLogIsOpen(row, i);
+      savLogOpen.delete(row.id); savLogOpen.delete('x:'+row.id);
+      savLogOpen.add(open ? 'x:'+row.id : row.id);
+      saveSavLogOpen();
+      renderSav();
+    });
     body.appendChild(tr);
+    if(savLogIsOpen(row, i)) body.appendChild(buildSavLogRow(row));
   });
   applyMobileLabels('savBody');
+  body.querySelectorAll('tr.sl-row td').forEach(td=> td.setAttribute('data-label', ''));
   renderAccounts();
   updateGoalsSummary();
 }
@@ -2604,13 +2784,17 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
   const last = data.sav[data.sav.length-1];
   const start = last ? (last.start+last.income-last.out) : 0;
   const nextDate = new Date(nextPaycheckDate+'T00:00:00');
-  data.sav.push({
+  const newSav = {
     id:uid(),
     month: nextDate.toLocaleDateString(undefined,{month:'long', year:'numeric'}),
     start,
-    income: Math.max(leftover,0),
-    out: 0
-  });
+    income: 0,
+    out: 0,
+    log: []
+  };
+  const fromMonth = last ? last.month : 'last month';
+  if(leftover > 0) addSavLog(newSav, 'income', leftover, `Left over from ${fromMonth} (Advance a month)`);
+  data.sav.push(newSav);
 
   // this month's payment on each credit debt counts as made: take it off the balance.
   // Split bills (same groupId) are one debt paid in parts, so the group's total comes off every row in it.
