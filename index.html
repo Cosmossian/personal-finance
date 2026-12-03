@@ -145,7 +145,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line-soft);vertical-align:middl
 tbody tr{transition:background .12s;}
 tbody tr:hover{background:rgba(255,255,255,.025);}
 tr.bill-row.paid td{color:var(--muted);}
-tr.bill-row.paid td.name{text-decoration:line-through;text-decoration-color:var(--vault);text-decoration-thickness:2px;}
+tr.bill-row.paid td.name .name-input{text-decoration:line-through;text-decoration-color:var(--vault);text-decoration-thickness:2px;}
 tr.bill-row.paid{opacity:.7;}
 td input[type=text],td input[type=date],td input[type=number],td input[type=url]{border:none;background:transparent;color:inherit;width:100%;padding:3px 0;font-size:13px;border-bottom:1px solid transparent;}
 td input[type=date]{font-family:var(--mono);font-size:12px;}
@@ -165,6 +165,12 @@ select.method-direct{color:var(--vault);border-color:rgba(61,186,112,.6);}
 select.method-savings{color:var(--gold);border-color:rgba(245,180,0,.6);}
 .debt-row{display:flex;align-items:center;gap:6px;margin-top:4px;}
 .debt-row .dim{font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+.int-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;}
+.int-row .dim{font-size:10px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;}
+.int-row input{font-size:12px;padding:2px 5px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink);font-family:var(--mono);}
+.int-row input[data-f="apr"]{width:58px;} .int-row input[data-f="interestFrom"]{width:128px;}
+.int-est{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35;max-width:260px;}
+.int-est b{font-family:var(--mono);font-weight:600;color:var(--ink);}
 .amt-wrap.small{width:90px;}
 .amt-wrap.small input{font-size:12px;padding:2px 6px;border:1.5px solid var(--red);border-radius:6px;background:rgba(255,106,77,.08);}
 .chk{width:18px;height:18px;accent-color:var(--vault);cursor:pointer;}
@@ -1548,7 +1554,10 @@ function renderPay(){
       }
       let debtArea = '';
       if(row.isCredit){
-        debtArea = `<div class="debt-row"><span class="dim">balance</span><div class="amt-wrap small"><input type="number" step="0.01" value="${(row.debtBalance||0).toFixed(2)}" data-f="debtBalance"></div></div>`;
+        debtArea = `<div class="debt-row"><span class="dim">balance</span><div class="amt-wrap small"><input type="number" step="0.01" value="${(row.debtBalance||0).toFixed(2)}" data-f="debtBalance"></div></div>`
+          + `<div class="int-row" title="For loans that charge interest by the day (like the AC). Leave the rate blank if the whole payment comes off the balance."><span class="dim">rate %</span><input type="number" step="0.01" min="0" placeholder="0" value="${row.apr ? row.apr : ''}" data-f="apr"></div>`
+          + (row.apr > 0 ? `<div class="int-row"><span class="dim">last paid</span><input type="date" value="${escapeHtml(row.interestFrom||'')}" data-f="interestFrom"></div>` : '')
+          + (row.apr > 0 ? (()=>{ const e = paymentSplit(row); return e ? `<div class="int-est">${e.paidOn ? `paid ${shortDate(e.date)}` : `if paid ${shortDate(e.date)}`}: <b>${money(e.interest)}</b> interest (${e.days} days) · <b>${money(e.principal)}</b> off the balance${e.guess ? ' <span title="add the last payment date for an exact number">(guessing 30 days)</span>' : ''}</div>` : ''; })() : '');
       }
       let shareArea = '';
       if(!row.mirror && (row.split || linkState==='linked')){
@@ -1621,7 +1630,7 @@ function renderPay(){
       const field = el.dataset.f;
       const ev = (el.tagName==='SELECT' || field==='paid' || field==='isCredit') ? 'change' : 'input';
       el.addEventListener(ev, ()=>{
-        if(field==='paid'){ row.paid = el.checked; tr.classList.toggle('paid', row.paid); setTimeout(renderPay, 0); }
+        if(field==='paid'){ row.paid = el.checked; if(row.paid) row.paidOn = localToday(); else delete row.paidOn; tr.classList.toggle('paid', row.paid); setTimeout(renderPay, 0); }
         else if(field==='isCredit'){ row.isCredit = el.checked; }
         else if(field==='amount'){
           const siblings = row.groupId ? data.pay.filter(r=>r.type==='bill' && r.groupId===row.groupId) : [];
@@ -1638,6 +1647,13 @@ function renderPay(){
           } else {
             row.amount = parseFloat(el.value)||0;
           }
+        }
+        else if(field==='apr' || field==='interestFrom'){
+          const v = field==='apr' ? (parseFloat(el.value)||0) : el.value;
+          const sibs = row.groupId ? data.pay.filter(r=>r.type==='bill' && r.groupId===row.groupId) : [row];
+          sibs.forEach(r=>{ r[field] = v; });
+          const pk = row.groupId || row.id;
+          if(payoffRows(pk).some(r=>r.payoff)) syncPayoff(pk);
         }
         else if(field==='debtBalance'){
           row.debtBalance = parseFloat(el.value)||0;
@@ -1659,7 +1675,8 @@ function renderPay(){
         if(field==='type' || field==='paycheckId' || field==='isCredit'){ renderPay(); } // isCredit needs to refresh to show/hide the balance field; Pay Date needs to refresh to match the newly picked paycheck
         renderHero(); renderBalance(); renderPlanning(); queueSave();
       });
-      if(field==='debtBalance') el.addEventListener('blur', ()=> { el.value = (row.debtBalance||0).toFixed(2); });
+      if(field==='debtBalance') el.addEventListener('blur', ()=> { el.value = (row.debtBalance||0).toFixed(2); if(row.apr) renderPay(); });
+      if(field==='apr' || field==='interestFrom') el.addEventListener('change', ()=> setTimeout(renderPay, 0));
       if(field==='payUrl') el.addEventListener('blur', ()=> { editingLinkIds.delete(row.id); renderPay(); });
       if(el.dataset.editingDate) el.addEventListener('blur', ()=> { editingDateIds.delete(row.id); renderPay(); });
       if(field==='amount') el.addEventListener('blur', ()=> { el.value = row.amount.toFixed(2); });
@@ -2128,6 +2145,7 @@ function getCreditRows(){
     if(!r.paid) g.unpaidNow += r.amount;                   // already counted in "bills still to pay"
     if(r.payoff){ g.payingOff = true; g.payRow = r; }
     if(r.hold) g.held = r.hold;
+    if(r.apr > 0) g.apr = r.apr;
     g.debtBalance = Math.max(g.debtBalance, r.debtBalance||0);
   });
   return Object.values(grouped);
@@ -2140,11 +2158,33 @@ function payoffRows(key){
   return data.pay.filter(r=>r.type==='bill' && r.isCredit && (r.groupId||r.id)===key)
     .sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
 }
+// ---- Interest charged by the day (Dec 2026) ----
+// Dylan's AC loan: each payment = interest since the last payment (balance × rate ÷ 365 × days), the rest comes off
+// the balance. row.apr = yearly rate %, row.interestFrom = date of the last payment (interest counts from there),
+// row.paidOn = the day Paid was ticked. Rows with no rate work as before (the whole payment comes off).
+function debtRows(r){ return (r.groupId ? data.pay.filter(x=>x.type==='bill' && x.groupId===r.groupId) : [r]); }
+function interestFor(r, date){
+  const apr = r.apr || 0; if(apr <= 0) return {interest:0, days:0, guess:false};
+  const bal = Math.max(...debtRows(r).map(x=>x.debtBalance||0));
+  let days = r.interestFrom ? daysBetween(r.interestFrom, date) : 30;
+  if(days < 0) days = 0;
+  return {interest: round2(bal * apr / 100 / 365 * days), days, guess: !r.interestFrom};
+}
+function paymentSplit(r){
+  const rows = debtRows(r);
+  const pay = round2(rows.reduce((s,x)=>s+(x.amount||0),0));
+  if(pay <= 0) return null;
+  const paidDates = rows.filter(x=>x.paid && x.paidOn).map(x=>x.paidOn).sort();
+  const date = paidDates.length ? paidDates[paidDates.length-1] : rows.map(x=>x.dueDate||localToday()).sort().pop();
+  const i = interestFor(r, date);
+  return {date, paidOn: !!paidDates.length, pay, interest: Math.min(i.interest, pay), principal: round2(Math.max(0, pay - i.interest)), days: i.days, guess: i.guess};
+}
+
 function syncPayoff(key){
   const rows = payoffRows(key);
   const t = rows.find(r=>r.payoff);
   if(!t) return;
-  const bal = Math.max(...rows.map(r=>r.debtBalance||0));
+  const bal = Math.max(...rows.map(r=>r.debtBalance||0)) + (t.apr > 0 ? interestFor(t, t.dueDate || localToday()).interest : 0);
   const others = rows.filter(r=>r!==t).reduce((s,r)=>s+(r.amount||0),0);
   t.amount = Math.max(0, Math.round((bal - others)*100)/100);
 }
@@ -2351,7 +2391,7 @@ function simulatePayoff(credits, extraMonthly, startDate, extraFrom){
   // extraFrom: the month the extra starts (holiday pause). A debt on hold pays nothing until its hold month, then all of it.
   extraFrom = extraFrom || 1;
   const startYM = startDate.getFullYear()+'-'+String(startDate.getMonth()+1).padStart(2,'0');
-  const sim = credits.map(c=>({name:c.name, balance:c.debtBalance, payment:c.amount, min:(c.min!==undefined?c.min:c.amount), off:!!c.payingOff,
+  const sim = credits.map(c=>({name:c.name, apr:c.apr||0, balance:c.debtBalance, payment:c.amount, min:(c.min!==undefined?c.min:c.amount), off:!!c.payingOff,
     holdMonth: c.held ? Math.max(1, ymDiff(startYM, c.held.until) + 1) : 0}));
   let freed = 0;
   let month = 0;
@@ -2364,6 +2404,7 @@ function simulatePayoff(credits, extraMonthly, startDate, extraFrom){
     const extraNow = (month >= extraFrom ? extraMonthly : 0) + freed;
     sim.forEach((d,i)=>{
       let pay = d.payment + (i===target ? extraNow : 0);
+      if(d.apr > 0) d.balance += d.balance * d.apr / 100 / 12;   // interest builds up each month
       if(d.holdMonth) pay = month < d.holdMonth ? 0 : month === d.holdMonth ? d.balance : d.min;
       d.balance = Math.round((d.balance - pay) * 100) / 100;
     });
@@ -2824,11 +2865,15 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
       debtGroups[k].pay += row.amount || 0;
     }
   });
-  let tookOff = 0; const paidOff = [];
+  let tookOff = 0, interestPaid = 0; const paidOff = [];
   Object.values(debtGroups).forEach(g=>{
     const before = Math.max(...g.rows.map(r=>r.debtBalance||0));
-    const after = Math.max(0, round2(before - g.pay));
-    g.rows.forEach(r=>{ r.debtBalance = Math.max(0, round2((r.debtBalance||0) - g.pay)); });
+    // loans with a rate: interest since the last payment comes out of the payment first (paymentSplit)
+    const sp = g.rows[0].apr > 0 ? paymentSplit(g.rows[0]) : null;
+    const off = sp ? sp.principal : g.pay;
+    if(sp){ interestPaid += sp.interest; g.rows.forEach(r=>{ r.interestFrom = sp.date; }); }
+    const after = Math.max(0, round2(before - off));
+    g.rows.forEach(r=>{ r.debtBalance = after; delete r.paidOn; });
     tookOff += before - after;
     if(after === 0){
       // paid off: take its bill(s) off the schedule and remember it in Payment Planning's "Paid off" line
@@ -2859,7 +2904,7 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
   render();
   queueSave();
   const n = Object.keys(debtGroups).length;
-  if(n || released.length || byDueNow) flashSave(`advanced a month${n ? ` · ${money(round2(tookOff))} off ${n} debt balance${n===1?'':'s'}` : ''}${paidOff.length ? ' · paid off: ' + paidOff.join(', ') + ' 🎉 (taken off your bills)' : ''}${released.length ? ' · ' + released.join(' · ') : ''}${byDueNow ? ' · bills now go under the payday before they\'re due' : ''}`, false, (released.length || byDueNow) ? 7000 : 4500);
+  if(n || released.length || byDueNow) flashSave(`advanced a month${n ? ` · ${money(round2(tookOff))} off ${n} debt balance${n===1?'':'s'}${interestPaid ? ` (${money(round2(interestPaid))} went to interest)` : ''}` : ''}${paidOff.length ? ' · paid off: ' + paidOff.join(', ') + ' 🎉 (taken off your bills)' : ''}${released.length ? ' · ' + released.join(' · ') : ''}${byDueNow ? ' · bills now go under the payday before they\'re due' : ''}`, false, (released.length || byDueNow) ? 7000 : 4500);
 });
 
 // ================= Look at last month =================
