@@ -481,6 +481,18 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
 .dg-foot{align-items:center;}
 .dg-foot span{color:var(--ink);font-weight:700;}
 .dg-foot small{display:block;font-weight:500;color:var(--muted);font-size:12px;}
+.xfer{margin:0 0 12px;padding:11px 13px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:14px;}
+.xfer-h{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.02em;color:var(--ink);margin-bottom:2px;}
+.xfer-s{font-size:12px;color:var(--muted);margin-bottom:8px;}
+.xfer-row{display:grid;grid-template-columns:minmax(120px,1.2fr) 1fr 1fr 1fr;gap:8px;align-items:center;padding:8px 0;border-top:1.5px solid var(--line);}
+.xfer-pc{font-weight:700;color:var(--ink);font-size:13.5px;border-left:4px solid var(--gc);padding-left:8px;line-height:1.25;}
+.xfer-pc small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;}
+.xfer-n{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;line-height:1.3;}
+.xfer-n b{display:block;font-family:var(--mono);font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;}
+.xfer-n.sv b{color:var(--plum);} .xfer-n.ck b{color:var(--teal);}
+.xfer-n b.good{color:var(--vault);} .xfer-n b.bad{color:var(--red);}
+.xfer-n small{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:11px;}
+@media (max-width:560px){ .xfer-row{grid-template-columns:1fr 1fr 1fr;} .xfer-pc{grid-column:1 / -1;} }
 .dg-foot b{font-family:var(--mono);font-weight:600;color:var(--ink);white-space:nowrap;}
 .dg-foot b.good{color:var(--vault);} .dg-foot b.bad{color:var(--red);}
 .ck-empty{font-size:13px;color:var(--muted);padding:6px 2px;}
@@ -3029,6 +3041,35 @@ function computeChecking(){
   return {holdOver, holdOverIds, has, balance:ck.balance, cushion, giftHeld, next, first, due, dueTotal, firstBillsTotal, held, heldIds, heldNowIds, heldTotal, heldFromChecking, heldInSavings, catOf, nextDue, incs, receivedIds, safe, days, today};
 }
 
+// ---- How much to savings / debit per payday (Dec 2026) ----
+// Dylan: one transfer to savings per paycheck instead of one per bill. Every bill on a paycheck (paid or not, so the
+// number doesn't move as he ticks Paid) is split by its Pay from: "into savings" → savings, anything else → debit.
+// Held-over bills (due before Payday 1, paid with last month's money) aren't on any paycheck here.
+function paycheckSplit(bills, c){
+  let sv = 0, ck = 0, svN = 0, ckN = 0;
+  bills.forEach(r=>{ const a = r.amount || 0; if(!a) return; if(c.catOf(r)==='savings'){ sv += a; svN++; } else { ck += a; ckN++; } });
+  return {sv: round2(sv), ck: round2(ck), svN, ckN};
+}
+function billsOnPaycheck(inc, i, allIncomes, c){
+  const incIds = new Set(allIncomes.map(x=>x.id));
+  return data.pay.filter(r=>r.type==='bill' && !c.holdOverIds.has(r.id) && (pcOf(r)===inc.id || (i===0 && !incIds.has(pcOf(r)))));
+}
+function transfersHtml(allIncomes, c){
+  if(!allIncomes.length) return '';
+  const rows = allIncomes.map((inc,i)=>{
+    const t = paycheckSplit(billsOnPaycheck(inc, i, allIncomes, c), c);
+    const left = round2(inc.amount - t.sv - t.ck);
+    return `<div class="xfer-row">
+      <div class="xfer-pc" style="--gc:${paycheckColor(inc.id, allIncomes)}">${escapeHtml(inc.name)}<small>${shortDate(inc.date)}${inc.paid ? ' · received' : ''} · ${money(inc.amount)}</small></div>
+      <div class="xfer-n sv">To savings<b>${money(t.sv)}</b><small>${t.svN} bill${t.svN===1?'':'s'}</small></div>
+      <div class="xfer-n ck">Debit<b>${money(t.ck)}</b><small>${t.ckN} bill${t.ckN===1?'':'s'}</small></div>
+      <div class="xfer-n">Left over<b class="${left<0?'bad':'good'}">${money(left)}</b><small>after both</small></div>
+    </div>`;
+  }).join('');
+  return `<div class="xfer"><div class="xfer-h">How much to move each payday</div>
+    <div class="xfer-s">One transfer to savings per paycheck covers every bill set to "into savings". Debit = bills paid straight from checking.</div>${rows}</div>`;
+}
+
 function renderChecking(){
   if(!data || !document.getElementById('ckBalance')) return;
   const c = computeChecking();
@@ -3162,6 +3203,7 @@ function renderChecking(){
       total,
       `predicted <b class="${cls(predicted)}">${money(predicted)}</b>${actual!==null ? ` · actual <b class="${cls(actual)}">${money(actual)}</b>` : ''}`,
       itemsHtml(allBills, inc.date)
+        + (()=>{ const t = paycheckSplit(allBills, c); return (t.sv || t.ck) ? `<div class="dg-foot"><span>One transfer to savings<small>${t.svN} bill${t.svN===1?'':'s'} set to "into savings"</small></span><b style="color:var(--plum)">${money(t.sv)}</b></div><div class="dg-foot"><span>Stays in checking (debit)<small>${t.ckN} bill${t.ckN===1?'':'s'} paid directly</small></span><b style="color:var(--teal)">${money(t.ck)}</b></div>` : ''; })()
         + `<div class="dg-foot"><span>Predicted left over<small>${money(inc.amount)} payday − ${money(allTotal)} all bills${paidTotal ? ` (${money(paidTotal)} already paid)` : ''}</small></span><b class="${cls(predicted)}">${money(predicted)}</b></div>`
         + `<div class="dg-foot"><span>Actual left over<small>${c.has ? `${money(c.balance)} in checking − ${money(fromChecking)} still to pay${heldSavTotal ? ` (${money(heldSavTotal)} held in savings not counted)` : ''}` : 'add your checking balance above'}</small></span><b class="${actual!==null ? cls(actual) : ''}">${actual!==null ? money(actual) : '—'}</b></div>`));
   });
@@ -3177,7 +3219,7 @@ function renderChecking(){
     ? '<b>Preview:</b> each bill under the last payday on or before its due date. This turns on for real at your next <b>Advance a month</b>; nothing is changed until then.'
     : 'Each bill shows under the Paycheck you picked for it in the Payment Schedule. Paid one? Tick it in the Payment Schedule and update your balance above. From your next Advance a month, bills go by their due date instead.';
   const list = document.getElementById('ckDueList');
-  list.innerHTML = `<div class="due-groups">${groups.join('')}</div>`;
+  list.innerHTML = transfersHtml(allIncomes, c) + `<div class="due-groups">${groups.join('')}</div>`;
   list.querySelectorAll('[data-ckgroup]').forEach(h=>{
     h.addEventListener('click', ()=>toggleCkGroup(h.dataset.ckgroup));
     h.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toggleCkGroup(h.dataset.ckgroup); } });
