@@ -429,6 +429,8 @@ tr.sl-row:hover{background:none;}
 .tag-held.skip{background:var(--line);color:var(--ink);}
 .skip-tag{color:var(--muted) !important;font-weight:700;}
 .skip-tag .linkbtn{margin-left:4px;}
+.pbd-tag{color:var(--plum) !important;font-weight:700;}
+.pbd-tag .linkbtn{margin-left:4px;}
 .skipbtn{display:block;margin:4px auto 0;background:none;border:1.5px solid var(--line);border-radius:8px;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;cursor:pointer;}
 .skipbtn:hover{border-color:var(--gold);color:var(--gold);}
 .skipbtn.on{background:var(--gold);border-color:#000;color:#17201A;}
@@ -1194,6 +1196,8 @@ function upgradeData(d){
     if(r.type==='bill' && r.method==='held-checking') r.method = 'direct';   // held over is automatic now (see computeChecking)
     if(r.type==='bill' && r.method==='held-savings') r.method = 'savings';
   });
+  // Dec 2026: lock this month's payday picks so editing a Pay By date doesn't re-sort the bill until Advance a month
+  if(d.payByDue && !d.pbdLocked){ lockPayByDue(d); d.pbdLocked = true; }
   return d;
 }
 
@@ -1541,6 +1545,9 @@ function renderPay(){
       if(row.hold){
         tag += `<span class="split-tag hold-tag">⏸️ on hold until ${ymLabel(row.hold.until)} · normally ${money(row.hold.min||0)} · <button type="button" class="linkbtn ghost" data-hold-cancel="${escapeHtml(row.groupId||row.id)}">end hold</button></span>`;
       }
+      if(payByDueOn() && row.pbdDue && row.dueDate && row.pbdDue !== row.dueDate && !isSplitPart(row)){
+        tag += `<span class="split-tag pbd-tag" title="It stays under this payday for the rest of the month. Advance a month rolls the new date forward and sorts it by that.">📌 Pay By changed · stays on this payday until Advance a month · <button type="button" class="linkbtn ghost" data-pbd-now="1">move it now</button></span>`;
+      }
       if(row.skip){
         tag += `<span class="split-tag skip-tag">⏭️ skipped this month · normally ${money(row.skip.amount||0)} · <button type="button" class="linkbtn ghost" data-unskip="1">undo skip</button></span>`;
       }
@@ -1614,6 +1621,8 @@ function renderPay(){
     if(skB) skB.addEventListener('click', ()=> setSkip(row, !row.skip));
     const unB = tr.querySelector('[data-unskip]');
     if(unB) unB.addEventListener('click', ()=> setSkip(row, false));
+    const pbdB = tr.querySelector('[data-pbd-now]');
+    if(pbdB) pbdB.addEventListener('click', ()=>{ pushUndoSnapshot(); row.pbdDue = row.dueDate; render(); queueSave(); });
     // split with partner controls
     const shareDone = ()=>{ renderPay(); renderHero(); renderBalance(); renderPlanning(); queueSave(); };
     const sOn = tr.querySelector('[data-share-on]');
@@ -2897,6 +2906,7 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
   // bills by due date switch on at the first Advance a month after Nov 12, 2026 (Undo turns it back off)
   const byDueNow = !data.payByDue;
   if(byDueNow){ data.payByDue = true; payByDuePreview = false; }
+  lockPayByDue(); data.pbdLocked = true;   // any Pay By dates changed this month take effect now
   applyPayByDue();
   // a debt on hold whose bill is now in its hold month: pay it all off this cycle
   const released = releaseHolds();
@@ -3014,13 +3024,21 @@ function dueGroupHtml(key, color, title, sub, total, peek, bodyHtml){
 let payByDuePreview = false;
 const payByDueOn = () => !!(data && data.payByDue);
 const byDueView = () => payByDueOn() || payByDuePreview;
+// Dec 2026: Dylan updates Pay By dates during the month so next month is right, but that used to re-sort the
+// bill to another payday straight away. Now each bill keeps the date it was sorted by at the last Advance a month
+// (r.pbdDue). Editing Pay By changes what Advance rolls forward, not where the bill sits this month.
+// Bills added during the month have no pbdDue yet, so they sort by their own date until the next Advance.
+const sortDue = r => (payByDueOn() && r.pbdDue) ? r.pbdDue : r.dueDate;
+function lockPayByDue(d){
+  (d || data).pay.forEach(r=>{ if(r.type==='bill' && !r.mirror) r.pbdDue = r.dueDate; else delete r.pbdDue; });
+}
 function isSplitPart(r){ return !!(r.groupId && data.pay.filter(x=>x.type==='bill' && x.groupId===r.groupId).length > 1); }
 function autoPaycheck(r){
   const inc = incomeRows();
   if(!inc.length || r.type!=='bill') return r.paycheckId || '';
   if(isSplitPart(r) && inc.some(i=>i.id===r.paycheckId)) return r.paycheckId;
   const p1 = inc[0].date;
-  let d = r.dueDate || p1;
+  let d = sortDue(r) || p1;
   if(!r.paid && d < p1 && d < localToday()){ let n = 0; while(d < p1 && n++ < 24) d = addMonths(d, 1); }
   return paycheckFor(d);
 }
@@ -3059,11 +3077,11 @@ function computeChecking(){
   const catOf = r => r.method==='savings' ? 'savings' : 'checking';
   const unpaidBills = data.pay.filter(r=>r.type==='bill' && !r.paid);
   const onFirst = r => !first || pcOf(r)===first.id || !incIds.has(pcOf(r));
-  const held = unpaidBills.filter(r=>{ const pd = payDateOf(pcOf(r)); return pd && (r.dueDate||'') < pd; });
+  const held = unpaidBills.filter(r=>{ const pd = payDateOf(pcOf(r)); return pd && (sortDue(r)||'') < pd; });
   const heldIds = new Set(held.map(r=>r.id));
-  const heldNowIds = new Set(held.filter(r=>(r.dueDate||'') >= today).map(r=>r.id));
-  const nextDueOf = r => { const pd = payDateOf(pcOf(r)); let d = r.dueDate || pd; let n = 0; while(pd && d < pd && n++ < 24) d = addMonths(d, 1); return d; };
-  const nextDue = {}; held.forEach(r=>{ nextDue[r.id] = heldNowIds.has(r.id) ? r.dueDate : nextDueOf(r); });
+  const heldNowIds = new Set(held.filter(r=>(sortDue(r)||'') >= today).map(r=>r.id));
+  const nextDueOf = r => { const pd = payDateOf(pcOf(r)); let d = sortDue(r) || pd; let n = 0; while(pd && d < pd && n++ < 24) d = addMonths(d, 1); return d; };
+  const nextDue = {}; held.forEach(r=>{ nextDue[r.id] = heldNowIds.has(r.id) ? sortDue(r) : nextDueOf(r); });
   const receivedIds = new Set(incs.filter(i=>i.paid).map(i=>i.id));
   const holdingNow = held.filter(r=>heldNowIds.has(r.id) || receivedIds.has(pcOf(r)));  // money actually sitting somewhere now
   const sumOf = list => round2(list.reduce((s,r)=>s+r.amount,0));
@@ -3081,7 +3099,7 @@ function computeChecking(){
   const days = next ? daysBetween(today, next.date) : null;
   const firstBillsTotal = round2(dueTotal - heldFromChecking);
   // bills due before Payday 1 (paid with last month's money) get their own section when bills go by due date
-  const holdOver = (byDueView() && first) ? data.pay.filter(r=>r.type==='bill' && pcOf(r)===first.id && (r.dueDate||'') < first.date) : [];
+  const holdOver = (byDueView() && first) ? data.pay.filter(r=>r.type==='bill' && pcOf(r)===first.id && (sortDue(r)||'') < first.date) : [];
   const holdOverIds = new Set(holdOver.map(r=>r.id));
   return {holdOver, holdOverIds, has, balance:ck.balance, cushion, giftHeld, next, first, due, dueTotal, firstBillsTotal, held, heldIds, heldNowIds, heldTotal, heldFromChecking, heldInSavings, catOf, nextDue, incs, receivedIds, safe, days, today};
 }
