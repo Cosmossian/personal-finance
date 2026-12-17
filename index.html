@@ -709,6 +709,339 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
   .share-grid{grid-template-columns:1fr;}
 }
 @media (max-width:520px){ .p-cards{grid-template-columns:1fr;} .cb-time td.r{display:none;} }
+
+/* =====================================================================
+   The Vault v3 look (Dec 17, 2026): glassy dark dashboard.
+   Everything above still applies; this layer re-skins it. Soft glass panels
+   instead of hard offset shadows, a glowing gradient hero, a wider two-column
+   layout on big screens, chapter headings and a sticky jump bar.
+   ===================================================================== */
+:root{
+  --bg:#060B09;
+  --surface:rgba(18,26,22,.78);
+  --surface-2:rgba(255,255,255,.045);
+  --surface-3:rgba(255,255,255,.07);
+  --ink:#F1F6F2;
+  --muted:#93A69A;
+  --line:rgba(255,255,255,.11);
+  --line-soft:rgba(255,255,255,.065);
+  --shadow:transparent;               /* turns off every old hard offset shadow */
+  --glass:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.018));
+  --glass-edge:inset 0 1px 0 rgba(255,255,255,.07);
+  --lift:0 24px 60px -30px rgba(0,0,0,.85);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+  --vault-2:#6BEAA5;
+}
+body{background:var(--bg);position:relative;}
+body::before{
+  content:"";position:fixed;inset:-10% -10% auto;height:120vh;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(38% 32% at 12% 6%, rgba(61,186,112,.30), transparent 70%),
+    radial-gradient(30% 28% at 88% 2%, rgba(60,199,193,.20), transparent 70%),
+    radial-gradient(40% 36% at 78% 70%, rgba(160,123,224,.13), transparent 70%),
+    radial-gradient(36% 30% at 8% 88%, rgba(91,155,239,.10), transparent 70%);
+  filter:blur(30px);
+  animation:aurora 28s ease-in-out infinite alternate;
+}
+body::after{ /* fine grain so the gradients don't band */
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes aurora{ 0%{transform:translate3d(0,0,0) scale(1);} 50%{transform:translate3d(2%,3%,0) scale(1.06);} 100%{transform:translate3d(-2%,1%,0) scale(1.02);} }
+
+.wrap{max-width:1240px;padding:26px 22px 110px;}
+html{scroll-behavior:smooth;}
+::selection{background:rgba(61,186,112,.35);}
+
+/* ---------- header ---------- */
+.masthead{margin-bottom:18px;}
+.logo{border:none;border-radius:16px;background:linear-gradient(145deg,var(--vault-2),var(--vault) 55%,#1F8A4E);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 30px -8px rgba(61,186,112,.6);}
+.masthead h1{font-size:clamp(28px,4vw,40px);background:linear-gradient(180deg,#fff 30%,#A9C2B3);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.btn{border:1px solid var(--line);background:var(--glass),rgba(20,28,24,.7);border-radius:999px;padding:8px 15px;box-shadow:var(--glass-edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--glass-edge),0 8px 20px -10px rgba(61,186,112,.6);border-color:rgba(61,186,112,.55);}
+.btn:active{transform:translateY(1px);box-shadow:var(--glass-edge);}
+.btn:disabled{box-shadow:none;border-color:var(--line);}
+.icon-btn .eye-off{display:none;}
+body.privacy .icon-btn .eye-on{display:none;} body.privacy .icon-btn .eye-off{display:inline;}
+body.privacy #privacyBtn{border-color:var(--pink);color:var(--pink);}
+button.advance{border:none;border-radius:999px;background:linear-gradient(180deg,#FFD650,#F5B400 60%,#E09A00);color:#1B1300;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 12px 28px -12px rgba(245,180,0,.8);}
+button.advance:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 16px 32px -12px rgba(245,180,0,.95);}
+button.advance:active{transform:translateY(1px);}
+.view-tabs{margin:0 0 18px;gap:6px;padding:5px;background:rgba(255,255,255,.04);border:1px solid var(--line-soft);border-radius:999px;width:max-content;max-width:100%;}
+.vtab{border:none;box-shadow:none;background:none;padding:8px 18px;}
+.vtab.on{background:linear-gradient(180deg,var(--vault-2),var(--vault));color:#04160C;box-shadow:0 6px 18px -8px rgba(61,186,112,.8);}
+
+/* ---------- top of the dashboard ---------- */
+.dash-top{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:18px;margin-bottom:18px;align-items:stretch;}
+.dash-top .accounts{grid-template-columns:1fr;gap:12px;margin:0;}
+.hero{
+  margin:0;border:1px solid rgba(255,255,255,.22);border-radius:30px;padding:28px 30px 26px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, #8BF5BA 0%, rgba(139,245,186,0) 55%),
+    radial-gradient(70% 90% at 100% 100%, #1B8E52 0%, rgba(27,142,82,0) 70%),
+    linear-gradient(135deg,#55DE94,#2DB067 55%,#1E9656);
+  color:#03160B;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 40px 90px -40px rgba(61,186,112,.75),0 18px 40px -24px rgba(0,0,0,.8);
+  min-height:250px;display:flex;flex-direction:column;justify-content:flex-start;
+}
+.hero::before{background:linear-gradient(115deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 36%),repeating-linear-gradient(120deg,transparent 0 26px,rgba(0,0,0,.035) 26px 28px);}
+.hero::after{right:-90px;top:auto;bottom:-120px;width:340px;height:340px;border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 40px rgba(255,255,255,.05),0 0 0 40px rgba(255,255,255,.035);}
+.hero .shine{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;}
+.hero .shine::before{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:shine 7s ease-in-out infinite;}
+@keyframes shine{0%,62%{left:-60%;} 100%{left:130%;}}
+.hero:has(.amount.neg){background:radial-gradient(90% 120% at 0% 0%,#FFB09C 0%,rgba(255,176,156,0) 55%),linear-gradient(135deg,#FF7E62,#E5503A 60%,#B9361F);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 40px 90px -40px rgba(255,106,77,.7);}
+.hero .label{align-self:flex-start;background:rgba(3,22,11,.82);color:#9FF5C4;letter-spacing:.1em;}
+.hero .amount{font-size:clamp(50px,8vw,92px);margin-top:16px;text-shadow:0 1px 0 rgba(255,255,255,.25);}
+.hero-row{margin-top:auto;padding-top:22px;}
+.hero-stat{background:rgba(3,22,11,.78);border:1px solid rgba(255,255,255,.12);color:rgba(220,240,228,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:16px;}
+.hero-stat b{color:#fff;}
+.hero-nudge{align-self:stretch;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.88);color:#03160B;border:none;border-radius:16px;padding:9px 15px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);transition:transform .15s;}
+.hero-nudge:hover{transform:translateY(-1px);}
+.hero-nudge small{display:block;font-weight:600;font-size:11.5px;opacity:.7;}
+.pd-chip{display:none;}
+.hero-ring{position:absolute;top:26px;right:28px;width:118px;height:118px;z-index:2 !important;}
+.hero-ring svg{width:100%;height:100%;transform:rotate(-90deg);}
+.hero-ring .track{stroke:rgba(3,22,11,.16);}
+.hero-ring .bar{stroke:#03160B;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);}
+.hero-ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1;}
+.hero-ring .in b{font-family:var(--display);font-size:36px;font-weight:800;letter-spacing:-.03em;}
+.hero-ring .in span{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-top:3px;opacity:.75;max-width:80px;line-height:1.15;}
+.hero-ring .in small{font-size:10px;font-weight:700;opacity:.65;margin-top:3px;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* account cards */
+.acct{
+  position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;padding:16px 18px;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--ac) 22%,transparent),transparent 55%),var(--glass),rgba(14,20,17,.85);
+  box-shadow:var(--glass-edge),var(--lift);
+}
+.acct::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 30%,transparent),transparent 70%);opacity:.6;pointer-events:none;}
+.acct:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ac) 60%,transparent);box-shadow:var(--glass-edge),0 20px 40px -24px color-mix(in srgb,var(--ac) 70%,transparent);}
+.acct-icon{border:none;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px -6px var(--ac);}
+.dash-top .acct{display:grid;grid-template-columns:1fr auto;grid-template-areas:"top amt" "sub sub";align-items:center;column-gap:12px;row-gap:4px;flex:1;}
+.dash-top .acct-top{grid-area:top;}
+.dash-top .acct-amt{grid-area:amt;text-align:right;margin:0;font-size:27px;}
+.dash-top .acct-sub{grid-area:sub;}
+.dash-top .accounts{display:flex;flex-direction:column;}
+
+/* coming up + month card */
+.glass{background:var(--glass),rgba(14,20,17,.82);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--glass-edge),var(--lift);}
+.dash-row2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:18px;margin-bottom:18px;}
+.upnext{padding:18px 20px 12px;}
+.un-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;}
+.un-head h3{font-size:19px;font-weight:800;}
+.un-sum{font-size:12.5px;color:var(--muted);}
+.un-sum b{color:var(--ink);font-family:var(--mono);font-weight:600;}
+.un-list{display:flex;flex-direction:column;}
+.un-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line-soft);}
+.un-row:first-child{border-top:none;}
+.un-date{width:48px;height:48px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;background:var(--surface-3);border:1px solid var(--line);position:relative;overflow:hidden;}
+.un-date::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--gc,var(--teal));}
+.un-date b{font-family:var(--display);font-size:19px;font-weight:800;}
+.un-date span{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:2px;}
+.un-name{font-weight:700;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.un-when{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.un-when .soon{color:var(--gold);font-weight:700;} .un-when .late{color:var(--red);font-weight:700;} .un-when .held{color:var(--teal);font-weight:700;}
+.un-amt{font-family:var(--mono);font-weight:600;font-size:14.5px;text-align:right;}
+.un-acts{display:flex;gap:6px;}
+.un-pay,.un-tick{height:34px;border-radius:999px;border:1px solid var(--line);background:var(--surface-3);color:var(--ink);font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;transition:background .15s,border-color .15s,transform .15s,color .15s;}
+.un-pay{padding:0 12px;}
+.un-tick{width:34px;font-size:15px;}
+.un-pay:hover{border-color:var(--vault);color:var(--vault);}
+.un-tick:hover{background:var(--vault);border-color:var(--vault);color:#04160C;transform:scale(1.06);}
+.un-empty{color:var(--muted);font-size:13.5px;padding:10px 0 12px;}
+.un-more{font-size:12.5px;color:var(--muted);padding:8px 0 4px;border-top:1px solid var(--line-soft);}
+.un-more button{background:none;border:none;color:var(--vault);font-weight:700;cursor:pointer;padding:0;font-size:12.5px;}
+.un-row.leaving{animation:unleave .45s ease forwards;}
+@keyframes unleave{to{opacity:0;transform:translateX(24px);}}
+
+.month-card{padding:20px 22px;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;margin:0;font-size:13px;color:var(--muted);border-style:solid;
+  background:radial-gradient(100% 120% at 100% 0%,rgba(245,180,0,.14),transparent 60%),var(--glass),rgba(14,20,17,.82);}
+.mc-title{font-family:var(--display);font-weight:800;font-size:19px;color:var(--ink);}
+.mc-text{line-height:1.5;}
+.mc-acts{display:flex;flex-direction:column;gap:8px;margin-top:auto;}
+.mc-acts .advance,.mc-acts .btn{width:100%;justify-content:center;margin:0 !important;}
+
+#lastMonthPanel{margin:0 0 18px;border-color:rgba(160,123,224,.5);}
+
+
+.mc-prog{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;margin-bottom:2px;border-bottom:1px solid var(--line-soft);}
+.mc-prog .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.mc-prog .h b{font-family:var(--display);font-size:19px;font-weight:800;color:var(--ink);}
+.mc-prog .h span{font-size:12px;}
+.mc-bar{height:10px;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden;}
+.mc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1F8A4E,var(--vault-2));box-shadow:0 0 14px rgba(61,186,112,.55);transition:width .6s cubic-bezier(.2,.8,.2,1);}
+.mc-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mc-facts div{background:rgba(0,0,0,.22);border:1px solid var(--line-soft);border-radius:14px;padding:8px 11px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
+.mc-facts b{display:block;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:2px;}
+.mc-facts b.good{color:var(--vault);}
+.month-card .mc-title{font-size:16px;}
+/* ---------- jump bar ---------- */
+.jumpbar{position:sticky;top:10px;z-index:60;display:flex;justify-content:center;margin:26px 0 4px;pointer-events:none;}
+.jb-inner{pointer-events:auto;display:flex;gap:4px;padding:5px;max-width:100%;overflow-x:auto;scrollbar-width:none;
+  background:rgba(12,18,15,.72);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  border:1px solid var(--line);border-radius:999px;box-shadow:var(--glass-edge),0 16px 40px -18px rgba(0,0,0,.9);}
+.jb-inner::-webkit-scrollbar{display:none;}
+.jb-pill{flex:none;border:none;background:none;color:var(--muted);font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .15s,background .2s;}
+.jb-pill:hover{color:var(--ink);background:rgba(255,255,255,.06);}
+.jb-pill.on{color:#04160C;background:linear-gradient(180deg,var(--vault-2),var(--vault));box-shadow:0 6px 16px -8px rgba(61,186,112,.9);}
+.jb-top{color:var(--ink);}
+
+/* ---------- chapters ---------- */
+.chapter{margin-top:44px;}
+.chapter > * + *{margin-top:20px;}
+.ch-head{display:flex;align-items:flex-start;gap:14px;margin:0 4px 16px;}
+.ch-k{flex:none;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--vault);padding:4px 9px;border:1px solid rgba(61,186,112,.4);border-radius:999px;background:rgba(61,186,112,.08);margin-top:5px;}
+.ch-head h2{font-size:clamp(24px,3vw,32px);font-weight:800;background:linear-gradient(180deg,#fff 35%,#9DB5A7);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;}
+.ch-head p{margin:4px 0 0;color:var(--muted);font-size:13.5px;}
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start;}
+.duo.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.duo > .panel{margin:0;min-width:0;}
+
+/* ---------- panels ---------- */
+.panel{
+  margin-bottom:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px 24px;
+  background:var(--glass),rgba(13,19,16,.82);box-shadow:var(--glass-edge),var(--lift);
+  scroll-margin-top:84px;
+}
+.chapter{scroll-margin-top:72px;}
+.panel-head{margin-bottom:12px;}
+.panel-head h2{font-size:21px;}
+.ptile{border:none;border-radius:13px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12),0 10px 22px -12px rgba(0,0,0,.9);}
+.ptile::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent);pointer-events:none;}
+.addbtn{border:1px solid var(--line);background:var(--surface-3);border-radius:999px;padding:7px 14px;}
+.addbtn:hover{transform:translateY(-1px);border-color:rgba(61,186,112,.6);color:var(--vault-2);}
+.panel{position:relative;}
+#singleView .panel-head{padding-right:44px;}
+.fold-btn{position:absolute;top:22px;right:22px;flex:none;width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--surface-3);color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:transform .25s,color .15s,border-color .15s;}
+.fold-btn svg{width:13px;height:13px;}
+.fold-btn:hover{color:var(--ink);border-color:var(--vault);}
+.panel.folded .fold-btn{transform:rotate(-90deg);}
+.panel.folded > :not(.panel-head){display:none !important;}
+.panel.folded .panel-head{margin-bottom:0;}
+.panel.folded .panel-head > :not(.panel-title):not(.ph-right){display:none;}
+.panel.folded .ph-right > :not(.fold-btn){display:none;}
+.panel.folded{padding-bottom:20px;}
+.ph-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
+.panel-title{cursor:default;}
+.panel.folded .panel-title{cursor:pointer;}
+.fold-peek{display:none;font-size:12.5px;color:var(--muted);font-weight:600;}
+.panel.folded .fold-peek{display:inline;}
+
+/* inputs */
+.money-input,.jt-name,.debit-row input,.wi-try input,.mini input,.gift-spend input[type=text],.share-in input,.share-name input,.int-row input,#savBody .sl-add select,#savBody .sl-add input{
+  background:rgba(0,0,0,.28) !important;border:1px solid var(--line) !important;border-radius:14px;transition:border-color .15s,box-shadow .15s;}
+.money-input:focus-within,.jt-name:focus,.debit-row input:focus,.wi-try input:focus,.mini input:focus{border-color:rgba(61,186,112,.75) !important;box-shadow:0 0 0 4px rgba(61,186,112,.14);}
+.mini input,.int-row input{border-radius:9px;}
+select{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:9px;}
+td input:focus{border-bottom-color:var(--vault);}
+
+/* cards inside panels */
+.safe-card,.planning-reco,.whatif,.jt-math,.v-alt,.due-group,.xfer,.goal,.sl-box,.ck-held,.jt-limit,.share-card,.cb-tile,.p-card,.lm-row{border-width:1px !important;}
+.safe-card{background:radial-gradient(120% 120% at 0 0,rgba(61,186,112,.16),transparent 60%),rgba(0,0,0,.22);border-left-width:1px !important;border-color:rgba(61,186,112,.35);border-radius:22px;position:relative;overflow:hidden;}
+.safe-card::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--vault);box-shadow:0 0 18px var(--vault);}
+.safe-card.neg{background:radial-gradient(120% 120% at 0 0,rgba(255,106,77,.16),transparent 60%),rgba(0,0,0,.22);border-color:rgba(255,106,77,.4);}
+.safe-card.neg::before{background:var(--red);box-shadow:0 0 18px var(--red);}
+.safe-card.empty::before{display:none;}
+.safe-amt{background:linear-gradient(180deg,var(--vault-2),var(--vault));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.safe-card.neg .safe-amt{background:linear-gradient(180deg,#FFA28E,var(--red));-webkit-background-clip:text;background-clip:text;}
+.safe-card.empty .safe-amt{background:none;color:var(--muted);}
+.due-group{background:rgba(0,0,0,.2);border-left-width:4px !important;border-radius:16px;transition:background .2s;}
+.due-group:hover{background:rgba(255,255,255,.03);}
+.xfer{background:rgba(0,0,0,.2);border-radius:18px;}
+.planning-reco,.whatif{background:rgba(0,0,0,.22);border-left-width:4px !important;border-radius:20px;}
+.jt-math,.jt-limit,.ck-held,.sl-box{background:rgba(0,0,0,.22);}
+.verdict{border:none;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 16px 34px -18px rgba(0,0,0,.8);background-image:linear-gradient(180deg,rgba(255,255,255,.18),transparent);}
+.verdict.wait{background:rgba(0,0,0,.22);border:1px dashed var(--line);box-shadow:none;background-image:none;}
+.goal{background:rgba(0,0,0,.22);border-top-width:1px !important;border-radius:20px;position:relative;overflow:hidden;}
+.goal::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--gc);box-shadow:0 0 16px var(--gc);}
+.goal-bar,.balance-bar-track{background:rgba(0,0,0,.35);border:none;height:12px;}
+.goal-fill{background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 70%,#000),var(--gc));box-shadow:0 0 14px color-mix(in srgb,var(--gc) 60%,transparent);}
+.balance-bar-fill{background:linear-gradient(90deg,#1F8A4E,var(--vault-2));box-shadow:0 0 14px rgba(61,186,112,.5);}
+.pie{border:none;box-shadow:0 0 0 6px rgba(255,255,255,.04),0 18px 40px -20px rgba(0,0,0,.9);}
+.pie::after{background:#0E1512;border:none;box-shadow:inset 0 2px 8px rgba(0,0,0,.6);}
+.pie-swatch{border:none;}
+.reco-btn,.sl-add button,.qa-actions button,#quickAddConfirm{border:none !important;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px -10px rgba(0,0,0,.8);}
+.paylink-open{border:none;}
+.goal-empty{border:1px dashed var(--line);border-radius:20px;}
+
+/* tables */
+table{min-width:0;}
+#payTable{min-width:820px;}
+th{border-bottom:1px solid var(--line);}
+tbody tr:hover{background:rgba(61,186,112,.04);}
+tfoot td{border-top:1px solid var(--line);}
+.tablewrap{border-radius:14px;}
+
+/* popups + bits */
+.quick-add-popover{border:1px solid var(--line);border-radius:22px;background:rgba(16,23,20,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 30px 80px -20px rgba(0,0,0,.9);}
+.qa-backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+.saved-flash{border:none;box-shadow:0 10px 30px -10px rgba(61,186,112,.8);bottom:22px;right:22px;}
+.auth-card{border:1px solid var(--line);border-radius:30px;background:var(--glass),rgba(14,20,17,.88);box-shadow:var(--glass-edge),0 40px 90px -40px rgba(61,186,112,.5);}
+.auth-card input{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;}
+.person,.share-box{border:1px solid var(--line);background:var(--glass),rgba(13,19,16,.82);box-shadow:var(--glass-edge),var(--lift);border-radius:var(--r-lg);}
+.person{border-top:6px solid var(--pc);}
+.p-avail,.cb-tile.big{border:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);}
+.foot-note{margin-top:46px;}
+.kbd-hint{display:block;margin-top:6px;font-size:12px;opacity:.8;}
+kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface-3);color:var(--ink);}
+
+/* back to top */
+.to-top{position:fixed;right:22px;bottom:70px;z-index:70;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(14,20,17,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);font-size:18px;cursor:pointer;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 12px 30px -12px rgba(0,0,0,.9);}
+.to-top.show{opacity:1;transform:none;pointer-events:auto;}
+.to-top:hover{border-color:var(--vault);}
+
+/* scroll-in */
+html.reveal .panel.rv,html.reveal .ch-head.rv{opacity:0;transform:translateY(18px);}
+html.reveal .panel.rv.in,html.reveal .ch-head.rv.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1);}
+
+/* hide amounts */
+body.privacy :is(.hero .amount,.hero-stat b,.acct-amt,.acct-sub b,.safe-amt,.safe-math b,.un-amt,.dg-total,.dg-peek b,.dg-foot b,.xfer-n b,td.num,td .amt-wrap,.balance-amt,.savings-finish,.goal-status [data-role=left],.mini input,.gift-amt,.gift-of b,.gift-log b,.reco-amt,.pie-legend b,.jt-limit b,.jt-math b,.wi-out,.wi-total .big,.money-input input,.debit-row input,.ck-held b,.ck-days b,.goals-summary b,.sl-e .a,.sl-sum b,.un-sum b,.p-avail .a,.p-card .a,.cb-tile .a,.p-walk .a,.hero-ring small,.planning-reco b,#payoffBody td,.qa-total,.mc-facts b){filter:blur(8px);transition:filter .2s;}
+body.privacy .hero .amount{filter:blur(16px);}
+
+@media (max-width: 980px){
+  .dash-top,.dash-row2{grid-template-columns:1fr;}
+  .dash-top .accounts{display:grid;grid-template-columns:repeat(3,1fr);}
+  .dash-top .acct{display:flex;flex-direction:column;align-items:flex-start;text-align:left;}
+  .dash-top .acct-amt{text-align:left;margin-top:6px;}
+  .duo,.duo.even{grid-template-columns:1fr;}
+  .mc-acts{flex-direction:row;}
+}
+@media (max-width: 640px){
+  .wrap{padding:16px 12px 110px;}
+  .masthead{gap:10px;}
+  .masthead-right .btn{padding:7px 11px;}
+  .icon-btn .lbl{display:none;}
+  .dash-top .accounts{grid-template-columns:1fr;gap:10px;}
+  .dash-top .acct{display:grid;padding:13px 15px;}
+  .dash-top .acct-amt{text-align:right;margin:0;font-size:23px;}
+  .hero{padding:22px 20px 20px;border-radius:26px;min-height:0;}
+  .hero-ring{display:none !important;}
+  .pd-chip{display:block;}
+  .hero .amount{margin-top:14px;}
+  .hero-row{display:grid;grid-template-columns:1fr 1fr;}
+  .hero-nudge{grid-column:1 / -1;}
+  .upnext{padding:16px 14px 8px;}
+  .un-row{grid-template-columns:42px minmax(0,1fr) auto auto;gap:10px;}
+  .un-date{width:42px;height:42px;border-radius:12px;}
+  .un-amt{font-size:13.5px;}
+  .un-pay{padding:0;width:34px;font-size:0;}
+  .un-pay::after{content:"↗";font-size:14px;}
+  .mc-acts{flex-direction:column;}
+  .chapter{margin-top:34px;}
+  .ch-head{margin-bottom:12px;}
+  .panel{padding:16px 14px 16px;border-radius:22px;}
+  .fold-btn{top:16px;right:14px;}
+  .kbd-hint{display:none;}
+  .jumpbar{top:8px;margin:20px -12px 0;padding:0 8px;justify-content:flex-start;}
+  .to-top{right:14px;bottom:64px;}
+  tbody tr{background:rgba(0,0,0,.2) !important;border:1px solid var(--line) !important;border-radius:16px;}
+  #payTable{min-width:0;}
+}
+@media (prefers-reduced-motion: reduce){
+  body::before,.hero .shine::before{animation:none;}
+  html{scroll-behavior:auto;}
+  html.reveal .panel.rv,html.reveal .ch-head.rv{opacity:1;transform:none;}
+}
 </style>
 </head>
 <body>
@@ -758,12 +1091,13 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="19" rx="3"/><circle cx="16" cy="16.5" r="4.5"/><path d="M16 12v-1M16 22v-1M11.5 16.5h-1M21.5 16.5h-1"/></svg></div>
       <div>
-        <h1>Household Ledger</h1>
+        <h1>The Vault</h1>
         <div class="date" id="todayLabel"></div>
       </div>
     </div>
     <div class="masthead-right">
-      <button class="btn" id="undoBtn" title="undo last change" disabled>↶ Undo</button>
+      <button class="btn icon-btn" id="privacyBtn" type="button" title="hide amounts (for when someone's looking)" aria-pressed="false"><span class="eye-on">👁</span><span class="eye-off">🙈</span><span class="lbl">Hide $</span></button>
+      <button class="btn" id="undoBtn" title="undo last change (Ctrl/⌘+Z)" disabled>↶ Undo</button>
       <button class="btn" id="reloadBtn" title="reload">⟳</button>
       <button class="btn" id="signOutBtn">Sign out</button>
     </div>
@@ -775,41 +1109,58 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
   </div>
 
   <div id="singleView">
-  <div class="hero">
-    <div class="label">Available right now</div>
-    <div class="amount" id="heroAmount">$0.00</div>
-    <div class="hero-row">
-      <div class="hero-stat">In checking<b id="statChecking">$0</b></div>
-      <div class="hero-stat">In savings<b id="statSavings">$0</b></div>
-      <div class="hero-stat">Still to pay<b id="statUnpaid">$0</b></div>
+  <section class="dash-top">
+    <div class="hero" id="hero">
+      <div class="hero-ring" id="heroRing" aria-hidden="true"></div>
+      <div class="label">Available right now</div>
+      <div class="amount" id="heroAmount">$0.00</div>
+      <div class="hero-row" id="heroRow">
+        <div class="hero-stat">In checking<b id="statChecking">$0</b></div>
+        <div class="hero-stat">In savings<b id="statSavings">$0</b></div>
+        <div class="hero-stat">Still to pay<b id="statUnpaid">$0</b></div>
+        <button type="button" class="hero-nudge" id="heroNudge" style="display:none"></button>
+      </div>
     </div>
-  </div>
+    <div class="accounts" id="accounts">
+      <button type="button" class="acct" data-go="checkingPanel" style="--ac:var(--teal)">
+        <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="26" height="17" rx="3"/><path d="M3 14h26M8 20h6"/></svg></span>Checking</span>
+        <span class="acct-amt" id="acctChecking">—</span>
+        <span class="acct-sub" id="acctCheckingSub"></span>
+      </button>
+      <button type="button" class="acct" data-go="savingsPanel" style="--ac:var(--vault)">
+        <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="9" rx="9" ry="3.5"/><path d="M7 9v7c0 2 4 3.5 9 3.5s9-1.5 9-3.5V9M7 16v7c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-7"/></svg></span>Savings</span>
+        <span class="acct-amt" id="acctSavings">$0.00</span>
+        <span class="acct-sub" id="acctSavingsSub"></span>
+      </button>
+      <button type="button" class="acct" data-go="planningPanel" style="--ac:var(--red)">
+        <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="26" height="18" rx="3"/><path d="M3 12h26"/><rect x="7" y="17" width="6" height="4" rx="1"/></svg></span>Credit</span>
+        <span class="acct-amt" id="acctCredit">$0.00</span>
+        <span class="acct-sub" id="acctCreditSub"></span>
+      </button>
+    </div>
+  </section>
 
-  <div class="accounts" id="accounts">
-    <button type="button" class="acct" data-go="checkingPanel" style="--ac:var(--teal)">
-      <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="26" height="17" rx="3"/><path d="M3 14h26M8 20h6"/></svg></span>Checking</span>
-      <span class="acct-amt" id="acctChecking">—</span>
-      <span class="acct-sub" id="acctCheckingSub"></span>
-    </button>
-    <button type="button" class="acct" data-go="savingsPanel" style="--ac:var(--vault)">
-      <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="9" rx="9" ry="3.5"/><path d="M7 9v7c0 2 4 3.5 9 3.5s9-1.5 9-3.5V9M7 16v7c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-7"/></svg></span>Savings</span>
-      <span class="acct-amt" id="acctSavings">$0.00</span>
-      <span class="acct-sub" id="acctSavingsSub"></span>
-    </button>
-    <button type="button" class="acct" data-go="planningPanel" style="--ac:var(--red)">
-      <span class="acct-top"><span class="acct-icon"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="26" height="18" rx="3"/><path d="M3 12h26"/><rect x="7" y="17" width="6" height="4" rx="1"/></svg></span>Credit</span>
-      <span class="acct-amt" id="acctCredit">$0.00</span>
-      <span class="acct-sub" id="acctCreditSub"></span>
-    </button>
-  </div>
-
-  <div class="advance-bar">
-    <span>Advancing moves every paycheck and due date forward one calendar month, on the same day of month, and takes this month’s payment off each credit balance.</span>
-    <button class="btn" id="lastMonthBtn" type="button" style="margin-left:auto">📅 Look at last month</button>
-    <button class="advance" id="advanceBtn" style="margin-left:0">Advance a month →</button>
-  </div>
+  <section class="dash-row2">
+    <div class="glass upnext" id="upNext">
+      <div class="un-head"><h3>Coming up</h3><span class="un-sum" id="upNextSum"></span></div>
+      <div class="un-list" id="upNextList"></div>
+    </div>
+    <div class="glass month-card advance-bar">
+      <div class="mc-prog" id="mcProg"></div>
+      <div class="mc-title">Month's done?</div>
+      <span class="mc-text">Advancing moves every paycheck and due date forward one calendar month, on the same day of month, and takes this month’s payment off each credit balance.</span>
+      <div class="mc-acts">
+        <button class="advance" id="advanceBtn">Advance a month →</button>
+        <button class="btn" id="lastMonthBtn" type="button">📅 Look at last month</button>
+      </div>
+    </div>
+  </section>
   <div class="panel" id="lastMonthPanel" style="display:none"></div>
 
+  <nav class="jumpbar" id="jumpbar" aria-label="Jump to a section"><div class="jb-inner" id="jbInner"></div></nav>
+
+  <section class="chapter" id="chToday">
+    <div class="ch-head"><span class="ch-k">01</span><div><h2>Day to day</h2><p>What’s in checking, what’s spoken for, and what you can spend.</p></div></div>
   <div class="panel" id="checkingPanel">
     <div class="panel-head">
       <div class="panel-title">
@@ -839,33 +1190,51 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
       <div class="ck-hint" id="ckHint">Each bill shows under the Paycheck you picked for it in the Payment Schedule. Paid one? Tick it in the Payment Schedule and update your balance above.</div>
     </div>
   </div>
+  </section>
 
-  <div class="panel" id="justifyPanel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--orange)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h3l3 14h13l3-10H10"/><circle cx="13" cy="26" r="2"/><circle cx="23" cy="26" r="2"/></svg></span>
-        <h2>Can I justify this purchase?</h2>
+  <section class="chapter" id="chSpend">
+    <div class="ch-head"><span class="ch-k">02</span><div><h2>Spending</h2><p>Check a purchase before you buy it, and keep gift money separate.</p></div></div>
+    <div class="duo">
+    <div class="panel" id="justifyPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--orange)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h3l3 14h13l3-10H10"/><circle cx="13" cy="26" r="2"/><circle cx="23" cy="26" r="2"/></svg></span>
+          <h2>Can I justify this purchase?</h2>
+        </div>
+      </div>
+      <div class="panel-sub">Type a price. It works out what you'll have once every paycheck still coming is in and every bill still to pay is paid, then checks that against your Payment Planning.</div>
+      <div class="jt-grid">
+        <div class="jt-inputs">
+          <label class="field-label" for="jtName">What is it? (optional)</label>
+          <input type="text" class="jt-name" id="jtName" placeholder="e.g. new headphones">
+          <label class="field-label" for="jtPrice">Price</label>
+          <div class="money-input big"><span>$</span><input type="number" step="0.01" min="0" inputmode="decimal" id="jtPrice" placeholder="0.00"></div>
+          <label class="jt-gift"><input type="checkbox" id="jtGift"> <span>It's a gift: pay from the Gift Fund <small id="jtGiftHave"></small></span></label>
+          <div class="jt-limits" id="jtLimits"></div>
+        </div>
+        <div>
+          <div class="verdict wait" id="jtVerdict"><div class="v-title">Type a price</div><div class="v-text">and you'll see if it fits.</div></div>
+          <div class="v-alt" id="jtAlt" style="display:none"></div>
+          <div class="jt-math" id="jtMath"></div>
+        </div>
       </div>
     </div>
-    <div class="panel-sub">Type a price. It works out what you'll have once every paycheck still coming is in and every bill still to pay is paid, then checks that against your Payment Planning.</div>
-    <div class="jt-grid">
-      <div class="jt-inputs">
-        <label class="field-label" for="jtName">What is it? (optional)</label>
-        <input type="text" class="jt-name" id="jtName" placeholder="e.g. new headphones">
-        <label class="field-label" for="jtPrice">Price</label>
-        <div class="money-input big"><span>$</span><input type="number" step="0.01" min="0" inputmode="decimal" id="jtPrice" placeholder="0.00"></div>
-        <label class="jt-gift"><input type="checkbox" id="jtGift"> <span>It's a gift: pay from the Gift Fund <small id="jtGiftHave"></small></span></label>
-        <div class="jt-limits" id="jtLimits"></div>
+    <div class="panel" id="giftPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--pink)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="24" height="7" rx="1.5"/><path d="M6 19v9h20v-9M16 12v16"/><path d="M16 12c-2-5-8-6-8-2.5S13 12 16 12zM16 12c2-5 8-6 8-2.5S19 12 16 12z"/></svg></span>
+          <h2>Gift Fund</h2>
+        </div>
       </div>
-      <div>
-        <div class="verdict wait" id="jtVerdict"><div class="v-title">Type a price</div><div class="v-text">and you'll see if it fits.</div></div>
-        <div class="v-alt" id="jtAlt" style="display:none"></div>
-        <div class="jt-math" id="jtMath"></div>
-      </div>
+      <div class="panel-sub">Money set aside for holidays, birthdays and other gifts. While it's kept in checking, it's counted as spoken for, so it comes out of your walking-around money and safe to spend.</div>
+      <div id="giftBody"></div>
     </div>
-  </div>
+    </div>
+  </section>
 
-  <div class="panel">
+  <section class="chapter" id="chBills">
+    <div class="ch-head"><span class="ch-k">03</span><div><h2>Bills & paychecks</h2><p>Every bill, which paycheck covers it, and your subscriptions.</p></div></div>
+  <div class="panel" id="schedulePanel">
     <div class="panel-head">
       <div class="panel-title">
         <span class="ptile" style="background:var(--gold)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 13h24M10 3v6M22 3v6"/></svg></span>
@@ -877,7 +1246,7 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
       </div>
     </div>
     <div class="tablewrap">
-    <table>
+    <table id="payTable">
       <thead>
         <tr>
           <th style="min-width:150px">What is it</th>
@@ -896,86 +1265,82 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
     </table>
     </div>
   </div>
-
-  <div class="panel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--sky)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5v22M9 27h14M6 9h20"/><path d="M6 9l-4 9a4 4 0 0 0 8 0zM26 9l-4 9a4 4 0 0 0 8 0z"/></svg></span>
-        <h2>Paycheck Balance</h2>
+    <div class="duo even">
+    <div class="panel" id="balancePanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--sky)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5v22M9 27h14M6 9h20"/><path d="M6 9l-4 9a4 4 0 0 0 8 0zM26 9l-4 9a4 4 0 0 0 8 0z"/></svg></span>
+          <h2>Paycheck Balance</h2>
+        </div>
+        <button class="addbtn" id="balanceBtn">Balance evenly</button>
       </div>
-      <button class="addbtn" id="balanceBtn">Balance evenly</button>
+      <div class="panel-sub" id="balanceSub">What's left from each paycheck once its assigned bills come out. "Balance evenly" reassigns bills across paychecks so each leftover is as close as possible.</div>
+      <div id="balanceBody"></div>
     </div>
-    <div class="panel-sub" id="balanceSub">What's left from each paycheck once its assigned bills come out. "Balance evenly" reassigns bills across paychecks so each leftover is as close as possible.</div>
-    <div id="balanceBody"></div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--plum)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a10 10 0 0 1 17.5-5.5L26 11M26 5v6h-6"/><path d="M26 18a10 10 0 0 1-17.5 5.5L6 21M6 27v-6h6"/></svg></span>
-        <h2>Monthly Expenditures</h2>
+    <div class="panel" id="expPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--plum)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a10 10 0 0 1 17.5-5.5L26 11M26 5v6h-6"/><path d="M26 18a10 10 0 0 1-17.5 5.5L6 21M6 27v-6h6"/></svg></span>
+          <h2>Monthly Expenditures</h2>
+        </div>
+        <button class="addbtn" id="addExp">+ Add line</button>
       </div>
-      <button class="addbtn" id="addExp">+ Add line</button>
-    </div>
-    <div class="tablewrap">
-    <table>
-      <thead>
-        <tr><th>What is it</th><th class="num" style="width:115px">How much</th><th style="width:20px"></th></tr>
-      </thead>
-      <tbody id="expBody"></tbody>
-      <tfoot><tr><td>Total</td><td class="num" id="expTotal">$0.00</td><td></td></tr></tfoot>
-    </table>
-    </div>
-  </div>
-
-  <div class="panel" id="savingsPanel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--vault)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="8" rx="9" ry="3.5"/><path d="M7 8v6c0 2 4 3.5 9 3.5s9-1.5 9-3.5V8"/><path d="M7 14v6c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-6"/><path d="M7 20v4c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-4"/></svg></span>
-        <h2>Savings Runway</h2>
-      </div>
-      <button class="addbtn" id="addSav">+ Add month</button>
-    </div>
-    <div class="tablewrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Month</th>
-          <th class="num" style="width:100px">Start</th>
-          <th class="num" style="width:100px">In</th>
-          <th class="num" style="width:100px">Out</th>
-          <th class="num" style="width:105px">Finish</th>
-          <th style="width:20px"></th>
-        </tr>
-      </thead>
-      <tbody id="savBody"></tbody>
-    </table>
-    </div>
-  </div>
-
-  <div class="panel" id="goalsPanel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--gold)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h16v6a8 8 0 0 1-16 0z"/><path d="M8 7H4v2a4 4 0 0 0 4 4M24 7h4v2a4 4 0 0 1-4 4M16 18v5M11 28h10M12 23h8v5h-8z"/></svg></span>
-        <h2>Savings Goals</h2>
-      </div>
-      <button class="addbtn" id="addGoal">+ Add goal</button>
-    </div>
-    <div class="goals-summary" id="goalsSummary"></div>
-    <div class="goals" id="goalsBody"></div>
-  </div>
-
-  <div class="panel" id="giftPanel">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="ptile" style="background:var(--pink)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="24" height="7" rx="1.5"/><path d="M6 19v9h20v-9M16 12v16"/><path d="M16 12c-2-5-8-6-8-2.5S13 12 16 12zM16 12c2-5 8-6 8-2.5S19 12 16 12z"/></svg></span>
-        <h2>Gift Fund</h2>
+      <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>What is it</th><th class="num" style="width:115px">How much</th><th style="width:20px"></th></tr>
+        </thead>
+        <tbody id="expBody"></tbody>
+        <tfoot><tr><td>Total</td><td class="num" id="expTotal">$0.00</td><td></td></tr></tfoot>
+      </table>
       </div>
     </div>
-    <div class="panel-sub">Money set aside for holidays, birthdays and other gifts. While it's kept in checking, it's counted as spoken for, so it comes out of your walking-around money and safe to spend.</div>
-    <div id="giftBody"></div>
-  </div>
+    </div>
+  </section>
 
+  <section class="chapter" id="chSave">
+    <div class="ch-head"><span class="ch-k">04</span><div><h2>Saving</h2><p>Month-by-month savings and what you’re saving for.</p></div></div>
+    <div class="duo">
+    <div class="panel" id="savingsPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--vault)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="8" rx="9" ry="3.5"/><path d="M7 8v6c0 2 4 3.5 9 3.5s9-1.5 9-3.5V8"/><path d="M7 14v6c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-6"/><path d="M7 20v4c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-4"/></svg></span>
+          <h2>Savings Runway</h2>
+        </div>
+        <button class="addbtn" id="addSav">+ Add month</button>
+      </div>
+      <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th class="num" style="width:100px">Start</th>
+            <th class="num" style="width:100px">In</th>
+            <th class="num" style="width:100px">Out</th>
+            <th class="num" style="width:105px">Finish</th>
+            <th style="width:20px"></th>
+          </tr>
+        </thead>
+        <tbody id="savBody"></tbody>
+      </table>
+      </div>
+    </div>
+    <div class="panel" id="goalsPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="ptile" style="background:var(--gold)"><svg viewBox="0 0 32 32" fill="none" stroke="#0B140E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h16v6a8 8 0 0 1-16 0z"/><path d="M8 7H4v2a4 4 0 0 0 4 4M24 7h4v2a4 4 0 0 1-4 4M16 18v5M11 28h10M12 23h8v5h-8z"/></svg></span>
+          <h2>Savings Goals</h2>
+        </div>
+        <button class="addbtn" id="addGoal">+ Add goal</button>
+      </div>
+      <div class="goals-summary" id="goalsSummary"></div>
+      <div class="goals" id="goalsBody"></div>
+    </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="chDebt">
+    <div class="ch-head"><span class="ch-k">05</span><div><h2>Debt plan</h2><p>Pay off what you owe, smallest balance first.</p></div></div>
   <div class="panel" id="planningPanel">
     <div class="panel-head">
       <div class="panel-title">
@@ -1018,8 +1383,9 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
       <div class="planning-note">Order follows the "snowball" method — smallest balance first — since it needs no interest-rate info and frees up monthly cash the fastest. As each debt clears, its payment rolls into the next one.</div>
     </div>
   </div>
+  </section>
 
-  <div class="foot-note">Your data syncs to your account and recalculates as you type.</div>
+  <div class="foot-note">Your data syncs to your account and recalculates as you type. <span class="kbd-hint">Tip: <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> undoes your last change.</span></div>
   </div><!-- /singleView -->
 
   <div id="dualView" style="display:none;">
@@ -4003,6 +4369,295 @@ document.getElementById('dualView').addEventListener('keydown', e=>{
 document.getElementById('dualView').addEventListener('focusout', e=>{ if(e.target.id==='myNameIn') renderDual(); });
 setView(viewMode);
 
+</script>
+<script>
+// ================= v3 look: dashboard extras (Dec 17, 2026) =================
+// Coming up (next bills, one-tap Paid), payday ring, old-balance nudge, sticky jump bar,
+// foldable sections, hide-amounts mode, Ctrl/⌘+Z undo, count-up numbers and scroll-in.
+// Everything redraws after renderAccounts(), which runs after almost every change.
+(function(){
+  const LSget = (k, d) => { try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } };
+  const LSset = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // ---- hero decorations ----
+  const hero = $('hero');
+  if(hero && !hero.querySelector('.shine')){ const sh = document.createElement('div'); sh.className = 'shine'; hero.prepend(sh); }
+  const heroRow = $('heroRow');
+  if(heroRow && !$('statPayday')){
+    const chip = document.createElement('div');
+    chip.className = 'hero-stat pd-chip'; chip.id = 'statPayday';
+    heroRow.insertBefore(chip, $('heroNudge'));
+  }
+
+  // ---- payday ring ----
+  let ringDrawn = false;
+  function renderRing(c){
+    const el = $('heroRing'), chip = $('statPayday');
+    const next = c.next;
+    if(!next){ if(el){ el.innerHTML = ''; el.style.display = 'none'; } if(chip) chip.style.display = 'none'; return; }
+    const prev = c.incs.filter(i => i.date <= c.today).pop();
+    let span = prev ? daysBetween(prev.date, next.date) : 14;
+    if(!(span > 0)) span = 14;
+    const left = Math.max(0, c.days || 0);
+    const pct = Math.max(0.03, Math.min(1, 1 - left / span));
+    const word = left === 0 ? 'today' : left === 1 ? 'day' : 'days';
+    if(chip){ chip.style.display = ''; chip.innerHTML = `Payday<b>${left === 0 ? 'today' : `in ${left} ${word}`}</b>`; }
+    if(!el) return;
+    el.style.display = '';
+    const R = 52, C = 2 * Math.PI * R, off = C * (1 - pct);
+    el.title = `${next.name} · ${shortDate(next.date)}`;
+    el.innerHTML = `<svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="${R}" fill="none" stroke-width="9"/><circle class="bar" cx="60" cy="60" r="${R}" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(ringDrawn || reduced ? off : C).toFixed(1)}"/></svg>`
+      + `<div class="in"><b>${left === 0 ? '🎉' : left}</b><span>${left === 0 ? 'payday!' : word + '<br>to payday'}</span><small>${escapeHtml(next.name)}</small></div>`;
+    if(!ringDrawn && !reduced){
+      const bar = el.querySelector('.bar');
+      requestAnimationFrame(() => requestAnimationFrame(() => bar && bar.setAttribute('stroke-dashoffset', off.toFixed(1))));
+    }
+    ringDrawn = true;
+  }
+
+  // ---- "update your balance" nudge in the hero ----
+  function renderNudge(c){
+    const b = $('heroNudge'); if(!b) return;
+    const u = data.checking && data.checking.updated;
+    let txt = '';
+    if(!c.has) txt = `✎ Add your checking balance<small>so these numbers are real</small>`;
+    else if(u){
+      const ago = daysBetween(u, c.today);
+      if(ago >= 3) txt = `⟳ Balance is ${ago} days old<small>tap to update it</small>`;
+    }
+    b.style.display = txt ? '' : 'none';
+    b.innerHTML = `<span>${txt}</span>`;
+  }
+  $('heroNudge') && $('heroNudge').addEventListener('click', () => {
+    goTo('checkingPanel');
+    const inp = $('ckBalance');
+    if(inp) setTimeout(() => { inp.focus({preventScroll: true}); inp.select(); }, 450);
+  });
+
+  // ---- Coming up: unpaid bills in due-date order ----
+  let unAll = false;
+  function whenText(r, c){
+    const due = r.dueDate || '';
+    if(c.heldNowIds.has(r.id)) return `<span class="held">held over · ${c.catOf(r)}</span>`;
+    const d = daysBetween(c.today, due);
+    if(d < 0) return `<span class="late">${-d} day${d === -1 ? '' : 's'} late</span>`;
+    if(d === 0) return `<span class="soon">due today</span>`;
+    if(d === 1) return `<span class="soon">due tomorrow</span>`;
+    if(d <= 3) return `<span class="soon">due in ${d} days</span>`;
+    return `due in ${d} days`;
+  }
+  function renderUpNext(c){
+    const list = $('upNextList'), sum = $('upNextSum');
+    if(!list) return;
+    const bills = data.pay
+      .filter(r => r.type === 'bill' && !r.paid && !r.skip && !(c.heldIds.has(r.id) && !c.heldNowIds.has(r.id)))
+      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+    const total = round2(bills.reduce((s, r) => s + (r.amount || 0), 0));
+    sum.innerHTML = bills.length ? `${bills.length} to pay · <b>${money(total)}</b>` : '';
+    if(!bills.length){
+      list.innerHTML = `<div class="un-empty">🎉 Every bill on the schedule is paid. Nothing coming up.</div>`;
+      return;
+    }
+    const SHOW = window.innerWidth < 640 ? 3 : 5;
+    const shown = unAll ? bills : bills.slice(0, SHOW);
+    list.innerHTML = shown.map(r => {
+      const d = new Date((r.dueDate || c.today) + 'T00:00:00');
+      const pc = c.incs.find(i => i.id === pcOf(r));
+      const gc = pc ? paycheckColor(pc.id, c.incs) : 'var(--line)';
+      const link = (r.payUrl || '').trim();
+      const safeLink = /^https?:\/\//i.test(link) ? link : (link ? 'https://' + link : '');
+      return `<div class="un-row" data-un="${r.id}">
+        <div class="un-date" style="--gc:${gc}"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
+        <div class="un-name">${escapeHtml(r.name || 'Bill')}<span class="un-when">${whenText(r, c)}${pc ? ` · ${escapeHtml(pc.name)}` : ''}</span></div>
+        <div class="un-amt">${money(r.amount || 0)}</div>
+        <div class="un-acts">${safeLink ? `<a class="un-pay" href="${escapeHtml(safeLink)}" target="_blank" rel="noopener" title="open the payment site">Pay ↗</a>` : ''}<button type="button" class="un-tick" data-unpaid="${r.id}" title="mark ${escapeHtml(r.name || 'this bill')} paid" aria-label="mark ${escapeHtml(r.name || 'this bill')} paid">✓</button></div>
+      </div>`;
+    }).join('') + (bills.length > SHOW ? `<div class="un-more">${unAll ? '' : `${bills.length - SHOW} more after these · `}<button type="button" id="unToggle">${unAll ? 'Show fewer' : 'Show all'}</button></div>` : '');
+    const t = $('unToggle'); if(t) t.onclick = () => { unAll = !unAll; renderUpNext(computeChecking()); };
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-unpaid]');
+    if(!b) return;
+    const id = b.dataset.unpaid;
+    const row = data && data.pay.find(r => r.id === id);
+    if(!row) return;
+    const el = b.closest('.un-row');
+    if(el) el.classList.add('leaving');
+    b.disabled = true;
+    setTimeout(() => {
+      pushUndoSnapshot();
+      const cb = document.querySelector(`#payBody tr[data-rowid="${CSS.escape(id)}"] input[data-f="paid"]`);
+      if(cb){ cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles: true})); }
+      else { row.paid = true; row.paidOn = localToday(); render(); queueSave(); }
+      flashSave(`${row.name || 'Bill'} marked paid`, false, 1600);
+    }, reduced ? 0 : 380);
+  });
+
+  // ---- this month at a glance (month card) ----
+  function renderMonth(c){
+    const el = $('mcProg'); if(!el) return;
+    const bills = data.pay.filter(r => r.type === 'bill' && !r.skip);
+    const paid = bills.filter(r => r.paid);
+    const paidAmt = round2(paid.reduce((s, r) => s + (r.amount || 0), 0));
+    const allAmt = round2(bills.reduce((s, r) => s + (r.amount || 0), 0));
+    const inN = c.incs.filter(i => i.paid).length;
+    const pct = allAmt > 0 ? Math.round(paidAmt / allAmt * 100) : 0;
+    el.innerHTML = `<div class="h"><b>This month</b><span>${paid.length} of ${bills.length} bills paid</span></div>
+      <div class="mc-bar" title="${pct}% of this month's bills paid"><i style="width:${pct}%"></i></div>
+      <div class="mc-facts"><div>Paid so far<b class="good">${money(paidAmt)}</b></div><div>Paychecks in<b>${inN} of ${c.incs.length}</b></div></div>`;
+  }
+
+  // ---- fold any section (remembered on this device) ----
+  const FOLD_KEY = 'vault-folded';
+  const folded = new Set(LSget(FOLD_KEY, []));
+  const CHEV = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+  function setFold(panel, on){
+    panel.classList.toggle('folded', on);
+    const b = panel.querySelector('.fold-btn');
+    if(b){ b.setAttribute('aria-expanded', on ? 'false' : 'true'); b.title = on ? 'open this section' : 'fold this section away'; }
+    on ? folded.add(panel.id) : folded.delete(panel.id);
+    LSset(FOLD_KEY, [...folded]);
+  }
+  document.querySelectorAll('#singleView .panel[id]').forEach(panel => {
+    if(panel.id === 'lastMonthPanel') return;
+    const head = panel.querySelector(':scope > .panel-head');
+    if(!head || head.querySelector('.fold-btn')) return;
+    const right = document.createElement('div');
+    right.className = 'ph-right';
+    [...head.children].forEach(ch => { if(!ch.classList.contains('panel-title')) right.appendChild(ch); });
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fold-btn'; b.innerHTML = CHEV;
+    b.addEventListener('click', () => setFold(panel, !panel.classList.contains('folded')));
+    right.appendChild(b);
+    head.appendChild(right);
+    const title = head.querySelector('.panel-title');
+    if(title) title.addEventListener('click', () => { if(panel.classList.contains('folded')) setFold(panel, false); });
+    setFold(panel, folded.has(panel.id));
+  });
+
+  // ---- jump bar + scroll spy ----
+  const JUMPS = [
+    ['checkingPanel', 'Checking'], ['justifyPanel', 'Can I buy it?'], ['giftPanel', 'Gift Fund'],
+    ['schedulePanel', 'Bills'], ['balancePanel', 'Paychecks'], ['expPanel', 'Subscriptions'],
+    ['savingsPanel', 'Savings'], ['goalsPanel', 'Goals'], ['planningPanel', 'Debt plan']
+  ].filter(([id]) => $(id));
+  function goTo(id){
+    const el = $(id); if(!el) return;
+    if(el.classList.contains('folded')) setFold(el, false);
+    el.classList.add('in');
+    el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+  }
+  const jb = $('jbInner');
+  if(jb){
+    jb.innerHTML = `<button type="button" class="jb-pill jb-top" data-top="1" title="back to the top">↑</button>` + JUMPS.map(([id, label]) => `<button type="button" class="jb-pill" data-jump="${id}">${label}</button>`).join('');
+    jb.addEventListener('click', e => {
+      const p = e.target.closest('.jb-pill'); if(!p) return;
+      if(p.dataset.top) window.scrollTo({top: 0, behavior: reduced ? 'auto' : 'smooth'});
+      else goTo(p.dataset.jump);
+    });
+  }
+  // account cards jump too: open the section first if it's folded
+  document.querySelectorAll('.acct[data-go]').forEach(btn => btn.addEventListener('click', () => {
+    const el = $(btn.dataset.go); if(el && el.classList.contains('folded')) setFold(el, false);
+  }, true));
+  let spyOn = null, spyQueued = false;
+  function spy(){
+    spyQueued = false;
+    if(!jb || $('singleView').style.display === 'none') return;
+    let best = null, bestTop = -Infinity;
+    JUMPS.forEach(([id]) => {
+      const t = $(id).getBoundingClientRect().top;
+      if(t <= 150 && t > bestTop){ best = id; bestTop = t; }
+    });
+    if(best !== spyOn){
+      spyOn = best;
+      jb.querySelectorAll('.jb-pill').forEach(p => p.classList.toggle('on', p.dataset.jump === best));
+      const on = jb.querySelector('.jb-pill.on');
+      if(on) jb.scrollTo({left: on.offsetLeft - jb.clientWidth / 2 + on.clientWidth / 2, behavior: reduced ? 'auto' : 'smooth'});
+    }
+    const tt = $('toTop'); if(tt) tt.classList.toggle('show', window.scrollY > 900);
+  }
+  window.addEventListener('scroll', () => { if(!spyQueued){ spyQueued = true; requestAnimationFrame(spy); } }, {passive: true});
+
+  // ---- back to top ----
+  const tt = document.createElement('button');
+  tt.type = 'button'; tt.id = 'toTop'; tt.className = 'to-top'; tt.title = 'back to the top'; tt.textContent = '↑';
+  tt.addEventListener('click', () => window.scrollTo({top: 0, behavior: reduced ? 'auto' : 'smooth'}));
+  document.body.appendChild(tt);
+
+  // ---- hide amounts (for when someone's looking over your shoulder) ----
+  const PRIV = 'vault-privacy';
+  function setPrivacy(on){
+    document.body.classList.toggle('privacy', on);
+    const b = $('privacyBtn');
+    if(b){ b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl'); if(l) l.textContent = on ? 'Show $' : 'Hide $'; b.title = on ? 'show amounts again' : "hide amounts (for when someone's looking)"; }
+    LSset(PRIV, on);
+  }
+  setPrivacy(!!LSget(PRIV, false));
+  $('privacyBtn') && $('privacyBtn').addEventListener('click', () => setPrivacy(!document.body.classList.contains('privacy')));
+
+  // ---- Ctrl/⌘ + Z undoes the last change (not while typing in a box: the box gets its own undo) ----
+  document.addEventListener('keydown', e => {
+    if(!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
+    const t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if($('appRoot').style.display === 'none' || !undoStack.length) return;
+    e.preventDefault();
+    undoLast();
+  });
+
+  // ---- numbers count up the first time the Vault opens ----
+  let counted = false;
+  function countUp(el){
+    if(!el || reduced) return;
+    const final = el.textContent;
+    const target = parseFloat(final.replace(/[^0-9.\-]/g, ''));
+    if(!isFinite(target) || Math.abs(target) < 1) return;
+    const t0 = performance.now(), dur = 950;
+    let last = null;
+    const step = now => {
+      if(last !== null && el.textContent !== last) return;   // something redrew it: stop
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      last = k < 1 ? money(round2(target * e)) : final;
+      el.textContent = last;
+      if(k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---- scroll-in ----
+  let io = null;
+  if(!reduced && 'IntersectionObserver' in window){
+    document.documentElement.classList.add('reveal');
+    io = new IntersectionObserver(ents => ents.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }), {threshold: 0.06, rootMargin: '0px 0px -30px 0px'});
+    document.querySelectorAll('#singleView .panel[id]:not(#lastMonthPanel), #singleView .ch-head').forEach(el => { el.classList.add('rv'); io.observe(el); });
+  }
+
+  // ---- hook into the existing redraw ----
+  function v3Refresh(){
+    if(!data || !$('upNextList')) return;
+    const c = computeChecking();
+    renderRing(c);
+    renderNudge(c);
+    renderUpNext(c);
+    renderMonth(c);
+    if(!counted && $('appRoot').style.display !== 'none'){
+      counted = true;
+      ['heroAmount', 'acctChecking', 'acctSavings', 'acctCredit'].forEach(id => countUp($(id)));
+    }
+    spy();
+  }
+  const baseRenderAccounts = renderAccounts;
+  renderAccounts = function(){
+    const out = baseRenderAccounts.apply(this, arguments);
+    try{ v3Refresh(); }catch(e){ console.error('v3 refresh failed', e); }
+    return out;
+  };
+  if(data) v3Refresh();
+})();
 </script>
 <script src="/nav.js" defer></script>
 </body>
