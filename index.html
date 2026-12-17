@@ -1043,6 +1043,8 @@ html.reveal .panel.rv.in,html.reveal .ch-head.rv.in{opacity:1;transform:none;tra
 /* hide amounts */
 body.privacy :is(.hero .amount,.hero-stat b,.acct-amt,.acct-sub b,.safe-amt,.safe-math b,.un-amt,.dg-total,.dg-peek b,.dg-foot b,.xfer-n b,td.num,td .amt-wrap,.balance-amt,.savings-finish,.goal-status [data-role=left],.mini input,.gift-amt,.gift-of b,.gift-log b,.reco-amt,.pie-legend b,.jt-limit b,.jt-math b,.wi-out,.wi-total .big,.money-input input,.debit-row input,.ck-held b,.ck-days b,.goals-summary b,.sl-e .a,.sl-sum b,.un-sum b,.p-avail .a,.p-card .a,.cb-tile .a,.p-walk .a,.hero-ring small,.planning-reco b,#payoffBody td,.qa-total,.mc-facts b,.sch-sum b){filter:blur(8px);transition:filter .2s;}
 body.privacy .hero .amount{filter:blur(16px);}
+body.privacy .pm,body.privacy :is(.due-item .am,.lm-amt,.p-bill .am,.cb-time td.m,.cb-time td.r,.cb-goal .am,.qa-entry,.qa-already b,.share-row input){filter:blur(6px);}
+.pm{display:inline-block;}
 
 @media (max-width: 980px){
   .dash-top,.dash-row2{grid-template-columns:1fr;}
@@ -4644,6 +4646,42 @@ setView(viewMode);
     if(b){ b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl'); if(l) l.textContent = on ? 'Show $' : 'Hide $'; b.title = on ? 'show amounts again' : "hide amounts (for when someone's looking)"; }
     LSset(PRIV, on);
   }
+  // Any "$12.34" written inside a sentence gets wrapped in <span class="pm"> while Hide $ is on, so it blurs too.
+  const MONEY_RE = /[-−]?\$\s?\d[\d,]*(?:\.\d+)?/g;
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'SELECT', 'INPUT']);
+  function wrapMoney(root){
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => {
+      const p = n.parentElement;
+      if(!p || SKIP_TAGS.has(p.tagName) || p.classList.contains('pm') || p.closest('.saved-flash')) return NodeFilter.FILTER_REJECT;
+      MONEY_RE.lastIndex = 0;
+      return MONEY_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }});
+    const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(n => {
+      const txt = n.nodeValue, frag = document.createDocumentFragment();
+      let last = 0; MONEY_RE.lastIndex = 0; let m;
+      while((m = MONEY_RE.exec(txt))){
+        if(m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        const sp = document.createElement('span'); sp.className = 'pm'; sp.textContent = m[0]; frag.appendChild(sp);
+        last = m.index + m[0].length;
+      }
+      if(last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      n.replaceWith(frag);
+    });
+  }
+  let pmObs = null, pmQueued = false;
+  function pmPass(){ pmQueued = false; if(document.body.classList.contains('privacy')) wrapMoney($('appRoot')); }
+  function watchMoney(on){
+    if(on){
+      pmPass();
+      if(!pmObs){
+        pmObs = new MutationObserver(() => { if(!pmQueued){ pmQueued = true; requestAnimationFrame(pmPass); } });
+        pmObs.observe($('appRoot'), {childList: true, subtree: true, characterData: true});
+      }
+    } else if(pmObs){ pmObs.disconnect(); pmObs = null; }
+  }
+  const baseSetPrivacy = setPrivacy;
+  setPrivacy = function(on){ baseSetPrivacy(on); watchMoney(on); };
   setPrivacy(!!LSget(PRIV, false));
   $('privacyBtn') && $('privacyBtn').addEventListener('click', () => setPrivacy(!document.body.classList.contains('privacy')));
 
