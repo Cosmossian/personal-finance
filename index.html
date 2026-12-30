@@ -702,6 +702,20 @@ tr.bill-row.skipped .name-input{text-decoration:line-through;text-decoration-col
 .share-rec{display:inline-flex;align-items:center;gap:4px;color:var(--muted);cursor:pointer;}
 .share-sent{font-size:10.5px;font-weight:800;color:var(--vault);}
 .tag-held.share{background:var(--sky);}
+.tag-held.share.done{background:var(--line);color:var(--ink);}
+.share-pill{font-weight:700;color:var(--sky);} .share-pill.done{color:var(--vault);}
+.shared-box{margin-top:14px;padding:12px 14px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;}
+.sb-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-weight:800;}
+.sb-head b{font-family:var(--mono);font-weight:600;color:var(--sky);}
+.sb-note{font-size:12px;color:var(--muted);margin-top:2px;}
+.sb-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);margin-top:8px;}
+.sb-row+.sb-row{margin-top:0;}
+.sb-row .nm{flex:1 1 130px;min-width:0;font-weight:700;overflow-wrap:anywhere;} .sb-row .nm small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;}
+.sb-in{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);} .sb-in input{width:92px;font-family:var(--mono);text-align:right;padding:6px 8px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;color:var(--ink);}
+.sb-acts{display:flex;gap:6px;flex-wrap:wrap;}
+.sb-btn{font:inherit;font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;}
+.sb-btn.go{background:var(--vault);border-color:var(--vault);color:#0B140E;}
+body.privacy .sb-in input{filter:blur(6px);}
 @media (max-width:900px){
   .dual-switch{display:flex;}
   .dual-cols{grid-template-columns:1fr;}
@@ -1232,6 +1246,7 @@ body.privacy .pm,body.privacy :is(.due-item .am,.lm-amt,.p-bill .am,.cb-time td.
         <div class="safe-math" id="ckMath"></div>
       </div>
     </div>
+    <div class="shared-box" id="sharedBox" style="display:none"></div>
     <div class="ck-due">
       <div class="ck-due-head" id="ckDueHead"></div>
       <div id="ckDueList"></div>
@@ -1981,18 +1996,16 @@ function renderPay(){
           + (row.apr > 0 ? (()=>{ const e = paymentSplit(row); return e ? `<div class="int-est">${e.paidOn ? `paid ${shortDate(e.date)}` : `if paid ${shortDate(e.date)}`}: <b>${money(e.interest)}</b> interest (${e.days} days) · <b>${money(e.principal)}</b> off the balance${e.guess ? ' <span title="add the last payment date for an exact number">(guessing 30 days)</span>' : ''}</div>` : ''; })() : '');
       }
       let shareArea = '';
-      if(!row.mirror && (row.split || linkState==='linked')){
-        const pn = escapeHtml(partnerName());
+      if(!row.mirror){
         if(!row.split){
-          shareArea = `<div class="share-row"><button type="button" class="linkbtn ghost" data-share-on="1" title="you pay the whole bill; ${pn} sends you their part">+ split with ${pn}</button></div>`;
+          shareArea = `<div class="share-row"><button type="button" class="linkbtn ghost" data-share-on="1" title="part of this bill comes back to you later; the full price stays on the bill">+ shared</button></div>`;
         } else {
-          const sent = partnerSent(row.id);
-          shareArea = `<div class="share-row"><span class="dim">${pn} pays</span>
-            <select data-share-how><option value="half" ${row.split.how!=='amount'?'selected':''}>half</option><option value="amount" ${row.split.how==='amount'?'selected':''}>an amount</option></select>
-            ${row.split.how==='amount' ? `<div class="amt-wrap small"><input type="number" step="0.01" data-share-amt value="${(row.split.amt||0).toFixed(2)}"></div>` : `<b>${money(shareOf(row))}</b>`}
-            <label class="share-rec" title="tick once their part is in your checking"><input type="checkbox" data-share-rec ${row.split.received?'checked':''}> received</label>
-            ${sent ? `<span class="share-sent">✓ ${pn} marked it sent</span>` : ''}
-            <button type="button" class="linkbtn ghost" data-share-off title="stop splitting this bill">✕</button></div>`;
+          const left = shareLeft(row), settled = row.split.received;
+          shareArea = `<div class="share-row"><span class="share-pill${settled?' done':''}">Shared · ${settled ? 'settled' : money(left) + ' to come'}</span>
+            <select data-share-how aria-label="how much comes back"><option value="half" ${row.split.how!=='amount'?'selected':''}>half</option><option value="amount" ${row.split.how==='amount'?'selected':''}>an amount</option></select>
+            ${row.split.how==='amount' ? `<div class="amt-wrap small"><input type="number" step="0.01" min="0" data-share-amt aria-label="shared amount" value="${(row.split.amt||0).toFixed(2)}"></div>` : ''}
+            ${partnerSent(row.id) && !settled ? `<span class="share-sent">✓ marked sent</span>` : ''}
+            <button type="button" class="linkbtn ghost" data-share-off title="not a shared bill" aria-label="not a shared bill">✕</button></div>`;
         }
       }
       nameCell = `<textarea class="name-input" data-f="name" rows="1">${escapeHtml(row.name)}</textarea>${tag}${paylinkArea}${debtArea}${shareArea}`;
@@ -2037,18 +2050,17 @@ function renderPay(){
     if(unB) unB.addEventListener('click', ()=> setSkip(row, false));
     const pbdB = tr.querySelector('[data-pbd-now]');
     if(pbdB) pbdB.addEventListener('click', ()=>{ pushUndoSnapshot(); row.pbdDue = row.dueDate; render(); queueSave(); });
-    // split with partner controls
+    // shared bill controls
     const shareDone = ()=>{ renderPay(); renderHero(); renderBalance(); renderPlanning(); queueSave(); };
     const sOn = tr.querySelector('[data-share-on]');
-    if(sOn) sOn.addEventListener('click', ()=>{ row.split = {how:'half', amt:0, received:false}; shareDone(); });
+    if(sOn) sOn.addEventListener('click', ()=>{ pushUndoSnapshot(); row.split = {how:'half', amt:0, received:false}; shareDone(); });
     const sOff = tr.querySelector('[data-share-off]');
-    if(sOff) sOff.addEventListener('click', ()=>{ delete row.split; shareDone(); });
+    if(sOff) sOff.addEventListener('click', ()=>{ pushUndoSnapshot(); delete row.split; shareDone(); });
     const sHow = tr.querySelector('[data-share-how]');
     if(sHow) sHow.addEventListener('change', ()=>{ row.split.how = sHow.value; if(sHow.value==='amount' && !row.split.amt) row.split.amt = round2((row.amount||0)/2); shareDone(); });
     const sAmt = tr.querySelector('[data-share-amt]');
-    if(sAmt) sAmt.addEventListener('input', ()=>{ row.split.amt = parseFloat(sAmt.value)||0; renderHero(); renderBalance(); renderPlanning(); queueSave(); });
-    const sRec = tr.querySelector('[data-share-rec]');
-    if(sRec) sRec.addEventListener('change', ()=>{ row.split.received = sRec.checked; renderHero(); renderBalance(); renderPlanning(); queueSave(); });
+    const sPill = tr.querySelector('.share-pill');
+    if(sAmt) sAmt.addEventListener('input', ()=>{ row.split.amt = Math.max(0, parseFloat(sAmt.value)||0); if(!row.split.received) sPill.textContent = `Shared · ${money(shareLeft(row))} to come`; renderHero(); renderBalance(); renderPlanning(); queueSave(); });
     tr.querySelectorAll('[data-f]').forEach(el=>{
       const field = el.dataset.f;
       const ev = (el.tagName==='SELECT' || field==='paid' || field==='isCredit') ? 'change' : 'input';
@@ -2070,6 +2082,7 @@ function renderPay(){
           } else {
             row.amount = parseFloat(el.value)||0;
           }
+          if(sPill && !row.split.received) sPill.textContent = `Shared · ${money(shareLeft(row))} to come`;
         }
         else if(field==='apr' || field==='interestFrom'){
           const v = field==='apr' ? (parseFloat(el.value)||0) : el.value;
@@ -2169,6 +2182,7 @@ function splitBill(rowId){
     paycheckId: otherPaycheck ? otherPaycheck.id : row.paycheckId,
     method:row.method, paid:false, groupId:row.groupId, payUrl:row.payUrl||'', debtBalance:row.debtBalance||0, isCredit:row.isCredit||false
   };
+  if(row.split && row.split.how!=='amount') clone.split = {how:'half', amt:0, received:!!row.split.received};   // both parts stay shared
   const idx = data.pay.findIndex(r=>r.id===rowId);
   data.pay.splice(idx+1, 0, clone);
   renderPay(); renderHero(); renderBalance(); renderPlanning(); queueSave();
@@ -2752,12 +2766,13 @@ function cycleEnd(){
   const paysTotal = r2(comingPays.reduce((s,r)=>s+r.amount,0));
   const billsTotal = r2(unpaidBills.reduce((s,r)=>s+r.amount,0));
   const cushion = ck.cushion || 0;
-  // split bills: your partner's share is still coming back to you until you tick it received
-  const backs = data.pay.filter(r=>r.type==='bill' && r.split && !r.split.received && shareOf(r) > 0);
-  const backTotal = r2(backs.reduce((s,r)=>s+shareOf(r),0));
+  // shared bills: the part coming back is NOT counted until it's in checking (Dylan, Dec 30, 2026), so
+  // endOfCycle leaves it out. backTotal is only for showing it, and for Dual's combined total.
+  const backs = data.pay.filter(r=>r.type==='bill' && shareLeft(r) > 0);
+  const backTotal = r2(backs.reduce((s,r)=>s+shareLeft(r),0));
   // the Gift Fund, when it's kept in checking, is spoken for
   const giftHeld = giftInChecking();
-  const endOfCycle = has ? r2(ck.balance + paysTotal + backTotal - billsTotal - cushion - giftHeld) : null;
+  const endOfCycle = has ? r2(ck.balance + paysTotal - billsTotal - cushion - giftHeld) : null;
   return {has, balance:ck.balance, comingPays, paysTotal, unpaidBills, billsTotal, cushion, endOfCycle, backs, backTotal, giftHeld};
 }
 
@@ -2966,7 +2981,7 @@ function renderPlanning(){
     ${hasOverride
       ? `You have <span class="reco-amt">${money(leftover)} in debit right now</span> (you entered this; the calculated figure is ${money(calcLeftover)}).`
       : fromChecking
-        ? `${money(ce.balance)} in checking now + ${money(ce.paysTotal)} in paychecks still coming${ce.backTotal ? ` + ${money(ce.backTotal)} coming back from ${escapeHtml(partnerName())}` : ''} − ${money(ce.billsTotal)} in bills still to pay${ce.cushion ? ` − ${money(ce.cushion)} cushion` : ''}${giftHeldLine} leaves you
+        ? `${money(ce.balance)} in checking now + ${money(ce.paysTotal)} in paychecks still coming − ${money(ce.billsTotal)} in bills still to pay${ce.cushion ? ` − ${money(ce.cushion)} cushion` : ''}${giftHeldLine} leaves you
     <span class="reco-amt">${money(leftover)} walking-around money</span>`
         : `This cycle: ${money(income)} in total income against ${money(billsTotal)} in bills leaves you
     <span class="reco-amt">${money(leftover)} walking-around money</span>`}
@@ -3278,6 +3293,8 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
   if(leftover > 0) addSavLog(newSav, 'income', leftover, `Left over from ${fromMonth} (Advance a month)`);
   data.sav.push(newSav);
 
+  carryShared();   // shared parts that haven't come in yet stay on the list
+
   // this month's payment on each credit debt counts as made: take it off the balance.
   // Split bills (same groupId) are one debt paid in parts, so the group's total comes off every row in it.
   const debtGroups = {};
@@ -3314,7 +3331,7 @@ document.getElementById('advanceBtn').addEventListener('click', ()=>{
   data.pay.forEach(row=>{
     if(row.type==='income'){ row.date = addMonths(row.date, 1); }
     else if(row.mirror){ /* your share of your partner's bill moves when they advance their month */ }
-    else { row.dueDate = addMonths(row.dueDate, 1); row.paid = false; if(row.split) row.split.received = false; }
+    else { row.dueDate = addMonths(row.dueDate, 1); row.paid = false; if(row.split){ row.split.received = false; delete row.split.got; } }
     if(row.skip){ row.amount = row.skip.amount||0; delete row.skip; }   // skipped bills come back next month
   });
   // bills by due date switch on at the first Advance a month after Nov 12, 2026 (Undo turns it back off)
@@ -3549,6 +3566,7 @@ function transfersHtml(allIncomes, c){
 
 function renderChecking(){
   if(!data || !document.getElementById('ckBalance')) return;
+  renderShared();
   const c = computeChecking();
   const bal = document.getElementById('ckBalance');
   const cush = document.getElementById('ckCushion');
@@ -3621,7 +3639,7 @@ function renderChecking(){
   const itemsHtml = (bills, payDate) => bills.length
     ? bills.map(r=>`<div class="due-item${r.paid ? ' is-paid' : ''}">
         <span class="nm">${escapeHtml(r.name)}</span>
-        ${r.split ? `<span class="tag-held share" title="split with ${escapeHtml(partnerName())}: ${money(shareOf(r))} comes back to you${r.split.received ? ' (received)' : ''}">split · ${r.split.received ? '✓ ' : ''}${money(shareOf(r))} back</span>` : ''}
+        ${r.split && (r.split.received || shareLeft(r) > 0) ? `<span class="tag-held share${r.split.received ? ' done' : ''}">shared · ${r.split.received ? 'settled' : money(shareLeft(r)) + ' to come'}</span>` : ''}
         ${r.mirror ? `<span class="tag-held share" title="your share of ${escapeHtml(partnerName())}'s bill">to ${escapeHtml(partnerName())}</span>` : ''}
         ${r.payoff ? `<span class="tag-held payoff" title="paying this debt off; covers the normal ${money(r.payoff.min||0)} minimum">payoff</span>` : ''}
         ${r.hold ? `<span class="tag-held hold" title="normally ${money(r.hold.min||0)}; paid off in one go in ${ymLabel(r.hold.until)}">on hold · ${ymLabel(r.hold.until, true)}</span>` : ''}
@@ -4019,7 +4037,6 @@ function renderJustify(){
   math.innerHTML = `
     <div class="ln">In checking now<b>${money(j.balance)}</b></div>
     <div class="ln"><span>+ paychecks still coming${payNames ? `<small>${payNames}</small>` : ''}</span><b>${money(j.paysTotal)}</b></div>
-    ${j.backTotal ? `<div class="ln"><span>+ coming back from ${escapeHtml(partnerName())}<small>${j.backs.map(r=>escapeHtml(r.name)).join(', ')}</small></span><b>${money(j.backTotal)}</b></div>` : ''}
     <div class="ln">− bills still to pay (${j.unpaidBills.length})<b>${money(j.billsTotal)}</b></div>
     ${j.cushion ? `<div class="ln">− cushion<b>${money(j.cushion)}</b></div>` : ''}
     ${j.giftHeld ? `<div class="ln">− gift fund (kept in checking)<b>${money(j.giftHeld)}</b></div>` : ''}
@@ -4092,13 +4109,82 @@ document.getElementById('jtGift').addEventListener('change', renderJustify);
 
 // ================= Dual income: partner link, side by side, combined =================
 // Each person keeps their own ledger (vault_ledgers row). Linked partners can read each other's (vault-share.sql).
-// Split bills: the payer's bill has split {how:'half'|'amount', amt, received}; the partner's ledger gets a
+// Shared bills: the payer's bill has split {how:'half'|'amount', amt, got, received} (works without a linked
+// partner; see sharedItems). When two Vaults are linked, the partner's ledger gets a
 // matching "Send <name>" bill (mirror {from, billId, due}) made by syncMirrors when they open the Vault.
 // (partner, linkState, viewMode… are declared next to `let data`)
 
 function shareOf(r){
-  if(!r || !r.split) return 0;
+  if(!r || !r.split || r.skip || r.hold) return 0;
   return r.split.how === 'amount' ? round2(r.split.amt||0) : round2((r.amount||0)/2);
+}
+// what's still to come on a shared bill this month (split.got = what has come in so far)
+function shareLeft(r){
+  if(!r || !r.split || r.split.received) return 0;
+  return Math.max(0, round2(shareOf(r) - (r.split.got||0)));
+}
+const dueMonth = iso => iso ? new Date(iso+'T00:00:00').toLocaleDateString(undefined,{month:'long'}) : '';
+// Shared bills box (Checking): this month's shared parts + data.sharedOpen, the ones carried over from
+// earlier months by Advance a month ([{id, name, month, amt}]). None of it counts in any total until it comes in.
+function sharedItems(){
+  const old = (data.sharedOpen||[]).map(o=>({key:'o:'+o.id, name:o.name, month:o.month, left:o.amt}));
+  const now = data.pay.filter(r=>r.type==='bill' && shareLeft(r) > 0)
+    .map(r=>({key:'b:'+r.id, name:r.name, month:dueMonth(r.dueDate), left:shareLeft(r), of: r.split.got ? shareOf(r) : 0}));
+  return old.concat(now);
+}
+function carryShared(){
+  const add = data.pay.filter(r=>r.type==='bill' && shareLeft(r) > 0)
+    .map(r=>({id:uid(), name:r.name, month:dueMonth(r.dueDate), amt:shareLeft(r)}));
+  if(add.length) data.sharedOpen = (data.sharedOpen||[]).concat(add);
+}
+// entries: [{key, amt}]. toChecking: add the money to the checking balance ("It came in"),
+// or leave the balance alone ("Already in my balance").
+function settleShared(entries, toChecking){
+  entries = entries.filter(e=>e.amt > 0);
+  if(!entries.length) return;
+  pushUndoSnapshot();
+  let sum = 0;
+  entries.forEach(({key, amt})=>{
+    const id = key.slice(2);
+    if(key[0]==='o'){
+      const o = (data.sharedOpen||[]).find(x=>x.id===id);
+      if(!o) return;
+      o.amt = round2(o.amt - amt);
+      if(o.amt <= 0) data.sharedOpen = data.sharedOpen.filter(x=>x!==o);
+    } else {
+      const r = data.pay.find(x=>x.id===id);
+      if(!r || !r.split) return;
+      r.split.got = round2((r.split.got||0) + amt);
+      if(r.split.got >= shareOf(r)) r.split.received = true;
+    }
+    sum = round2(sum + amt);
+  });
+  const ck = data.checking, has = typeof ck.balance==='number' && !isNaN(ck.balance);
+  if(toChecking && has) ck.balance = round2(ck.balance + sum);
+  render(); queueSave();
+  flashSave(toChecking && has ? `${money(sum)} added to checking` : `${money(sum)} settled · checking not changed`, false, 3500);
+}
+function renderShared(){
+  const el = document.getElementById('sharedBox');
+  if(!el) return;
+  const items = sharedItems();
+  el.style.display = items.length ? '' : 'none';
+  if(!items.length){ el.innerHTML = ''; return; }
+  const total = round2(items.reduce((s,i)=>s+i.left,0));
+  el.innerHTML = `<div class="sb-head"><span>Shared bills</span><b>${money(total)} to come</b></div>
+    <div class="sb-note">Not in safe to spend until it arrives. If only part came in, change the amount first.</div>
+    ${items.map(i=>`<div class="sb-row" data-sbkey="${escapeHtml(i.key)}"><span class="nm">${escapeHtml(i.name)}<small>${escapeHtml(i.month)}${i.of ? ` · rest of ${money(i.of)}` : ''}</small></span>
+      <label class="sb-in">$<input type="number" step="0.01" min="0" inputmode="decimal" value="${i.left.toFixed(2)}" aria-label="amount for ${escapeHtml(i.name)}, ${escapeHtml(i.month)}"></label>
+      <span class="sb-acts"><button type="button" class="sb-btn go" data-sbgo="1" title="adds it to your checking balance">It came in</button><button type="button" class="sb-btn" data-sbgo="0" title="you already updated your checking balance yourself">Already in my balance</button></span></div>`).join('')}
+    ${items.length > 1 ? `<div class="sb-row"><span class="nm">All of it at once</span><span class="sb-acts"><button type="button" class="sb-btn go" data-sball="1">It all came in</button><button type="button" class="sb-btn" data-sball="0">All already in my balance</button></span></div>` : ''}`;
+  const read = row => ({key: row.dataset.sbkey, amt: round2(parseFloat(row.querySelector('input').value)||0)});
+  el.querySelectorAll('[data-sbgo]').forEach(b=> b.onclick = ()=>{
+    const e = read(b.closest('.sb-row'));
+    if(!(e.amt > 0)){ flashSave('type how much came in first', true); return; }
+    settleShared([e], b.dataset.sbgo==='1');
+  });
+  el.querySelectorAll('[data-sball]').forEach(b=> b.onclick = ()=>
+    settleShared([...el.querySelectorAll('[data-sbkey]')].map(read), b.dataset.sball==='1'));
 }
 function withLedger(d, fn){ const keep = data; data = d; try{ return fn(); } finally { data = keep; } }
 function nameOf(d, fallback){ return (d && d.profile && (d.profile.name||'').trim()) || fallback; }
@@ -4167,7 +4253,7 @@ async function loadPartner(){
     else { if(linkState==='unknown') linkState = 'error'; linkError = (e && e.message) || 'Couldn’t reach the database'; }
   }
   partnerLoading = false;
-  if(viewMode==='single') renderPay();   // shows or hides "split with" on bills
+  if(viewMode==='single') renderPay();   // updates "marked sent" on shared bills
   renderDual();
 }
 setInterval(()=>{ if(loadOk && viewMode==='dual' && linkState==='linked' && document.visibilityState==='visible') loadPartner(); }, 60000);
@@ -4257,7 +4343,7 @@ function personHtml(S, who, name, color, isMe){
       <summary><div><div class="gt">${escapeHtml(g.inc.name)} · ${shortDate(g.inc.date)}</div>
         <div class="gs">${g.inc.paid ? 'received · ' : ''}${g.unpaid.length} to pay${g.all.length>g.unpaid.length ? ` · ${g.all.length-g.unpaid.length} paid` : ''} · predicted <b class="${cls(g.predicted)}">${money(g.predicted)}</b>${g.actual!==null ? ` · actual <b class="${cls(g.actual)}">${money(g.actual)}</b>` : ''}</div></div>
         <div class="gtot">${money(g.total)}</div></summary>
-      <div class="gb">${g.all.length ? g.all.map(r=>`<div class="p-bill${r.paid?' paid':''}"><span class="nm">${escapeHtml(r.name)}${r.split ? ' <span class="tag-held share">split</span>' : ''}${r.mirror ? ' <span class="tag-held share">transfer</span>' : ''}${r.payoff ? ' <span class="tag-held payoff">payoff</span>' : ''}${r.hold ? ' <span class="tag-held hold">on hold</span>' : ''}${r.skip ? ' <span class="tag-held skip">skipped</span>' : ''}</span><span class="dt">${shortDate(r.dueDate)}</span><span class="am">${money(r.amount)}</span></div>`).join('') : '<div class="cb-note">No bills on this paycheck.</div>'}</div>
+      <div class="gb">${g.all.length ? g.all.map(r=>`<div class="p-bill${r.paid?' paid':''}"><span class="nm">${escapeHtml(r.name)}${r.split ? ' <span class="tag-held share">shared</span>' : ''}${r.mirror ? ' <span class="tag-held share">transfer</span>' : ''}${r.payoff ? ' <span class="tag-held payoff">payoff</span>' : ''}${r.hold ? ' <span class="tag-held hold">on hold</span>' : ''}${r.skip ? ' <span class="tag-held skip">skipped</span>' : ''}</span><span class="dt">${shortDate(r.dueDate)}</span><span class="am">${money(r.amount)}</span></div>`).join('') : '<div class="cb-note">No bills on this paycheck.</div>'}</div>
     </details>`).join('') || '<div class="cb-note">No paychecks on the schedule yet.</div>';
   const next = c.next ? `Next payday: <b>${escapeHtml(c.next.name)}</b> on ${shortDate(c.next.date)} (${c.days===1 ? 'tomorrow' : `in ${c.days} days`}) · ${money(c.next.amount)}` : 'No payday left on the schedule.';
   const upd = isMe ? '' : (partner && partner.loadedAt ? `checked ${Math.max(0, Math.round((Date.now()-partner.loadedAt)/60000))} min ago` : '');
@@ -4272,7 +4358,7 @@ function personHtml(S, who, name, color, isMe){
       <div class="p-card" style="--ac:var(--red)"><div class="l">Credit</div><div class="a">${money(S.owed)}</div><div class="s">${S.credits.length ? `${S.credits.length} debt${S.credits.length===1?'':'s'}${S.debtFree ? ` · debt-free ${monthYear(S.debtFree)}` : ''}` : 'nothing owed'}</div></div>
     </div>
     <div class="p-walk">${ce.endOfCycle!==null
-      ? `<span class="a ${ce.endOfCycle<0?'bad':''}">${money(ce.endOfCycle)}</span> walking-around money<br>${money(ce.balance)} in checking + ${money(ce.paysTotal)} paychecks still coming${ce.backTotal ? ` + ${money(ce.backTotal)} coming back` : ''} − ${money(ce.billsTotal)} bills still to pay${ce.cushion ? ` − ${money(ce.cushion)} cushion` : ''}`
+      ? `<span class="a ${ce.endOfCycle<0?'bad':''}">${money(ce.endOfCycle)}</span> walking-around money<br>${money(ce.balance)} in checking + ${money(ce.paysTotal)} paychecks still coming − ${money(ce.billsTotal)} bills still to pay${ce.cushion ? ` − ${money(ce.cushion)} cushion` : ''}`
       : 'Walking-around money shows once a checking balance is entered.'}</div>
     <div class="p-next">${next}</div>
     <div class="p-groups">${groups}</div>
@@ -4328,7 +4414,9 @@ function combinedHtml(A, B, AC, BC){
   // a split bill is counted once: the payer has it at full price, the "Send…" transfer cancels out
   const toPay = round2(A.unpaidAll + B.unpaidAll - mirrorsUnpaid(A) - mirrorsUnpaid(B));
   const coming = round2(A.ce.paysTotal + B.ce.paysTotal);
-  const walk = both ? round2(A.ce.endOfCycle + B.ce.endOfCycle) : null;
+  // money moving between the two of you isn't lost: one side's "Send…" bill is the other side's shared part
+  const between = round2(A.ce.backTotal + B.ce.backTotal);
+  const walk = both ? round2(A.ce.endOfCycle + B.ce.endOfCycle + between) : null;
   const owed = round2(A.owed + B.owed);
   const tiles = `<div class="cb-tiles">
     <div class="cb-tile big"><div class="l">Available right now</div><div class="a">${money(round2(ck+sav))}</div><div class="s">checking + savings, both of you</div></div>
@@ -4336,7 +4424,7 @@ function combinedHtml(A, B, AC, BC){
     <div class="cb-tile"><div class="l">In savings</div><div class="a">${money(sav)}</div><div class="s">${an} ${money(A.sav)} · ${bn} ${money(B.sav)}</div></div>
     <div class="cb-tile"><div class="l">Paychecks still coming</div><div class="a">${money(coming)}</div></div>
     <div class="cb-tile"><div class="l">Still to pay</div><div class="a">${money(toPay)}</div><div class="s">split bills counted once</div></div>
-    <div class="cb-tile"><div class="l">Walking-around money</div><div class="a ${walk!==null && walk<0?'bad':''}">${walk!==null ? money(walk) : '—'}</div><div class="s">${walk!==null ? `${an} ${money(A.ce.endOfCycle)} · ${bn} ${money(B.ce.endOfCycle)}` : 'needs both checking balances'}</div></div>
+    <div class="cb-tile"><div class="l">Walking-around money</div><div class="a ${walk!==null && walk<0?'bad':''}">${walk!==null ? money(walk) : '—'}</div><div class="s">${walk!==null ? `${an} ${money(A.ce.endOfCycle)} · ${bn} ${money(B.ce.endOfCycle)}${between ? ` · shared bills ${money(between)}` : ''}` : 'needs both checking balances'}</div></div>
     <div class="cb-tile"><div class="l">Owed on credit</div><div class="a">${money(owed)}</div></div>
   </div>`;
 
@@ -4344,7 +4432,7 @@ function combinedHtml(A, B, AC, BC){
   const items = [];
   const add = (S, who, color) => {
     S.incs.filter(i=>!i.paid).forEach(i=>items.push({date:i.date, who, color, name:i.name, amt:i.amount, inc:true}));
-    S.d.pay.filter(r=>r.type==='bill' && !r.paid && !r.mirror).forEach(r=>items.push({date:r.dueDate, who, color, name:r.name + (r.split ? ` (split, ${money(shareOf(r))} back)` : ''), amt:r.amount, inc:false}));
+    S.d.pay.filter(r=>r.type==='bill' && !r.paid && !r.mirror).forEach(r=>items.push({date:r.dueDate, who, color, name:r.name + (r.split ? ` (shared)` : ''), amt:r.amount, inc:false}));
   };
   add(A, an, AC); add(B, bn, BC);
   items.sort((x,y)=>(x.date||'').localeCompare(y.date||'') || (y.inc?1:0)-(x.inc?1:0));
